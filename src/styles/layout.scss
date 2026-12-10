@@ -1,5 +1,4 @@
 @use './variables.scss' as *;
-@use './mixins' as mixins;
 
 :root {
   --header-height: 64px;
@@ -425,8 +424,10 @@
   }
 
   .sidebar-brand-mark {
-    @include mixins.prox-brand-mark;
-    color: var(--primary-color);
+    width: 23px;
+    height: 23px;
+    flex-shrink: 0;
+    object-fit: contain;
   }
 
   .sidebar-brand-text {
