@@ -9,10 +9,18 @@ namespace Prox;
 internal sealed class ProxWindow : Form
 {
     private const string Channel = "prox-backend";
+    private const int WmSettingChange = 0x001A;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private readonly WebView2 view = new() { Dock = DockStyle.Fill, AllowExternalDrop = false, Visible = false };
-    private readonly Label loading = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Text = "Starting CLIProxyAPI…" };
+    private readonly StartupIndicator loading = new() { Dock = DockStyle.Fill };
+    private readonly Label dashboardError = new()
+    {
+        Dock = DockStyle.Fill,
+        TextAlign = ContentAlignment.MiddleCenter,
+        Text = "The PROX dashboard could not open.\nReopen it from the PROX tray icon to retry.",
+        Visible = false,
+    };
     private readonly BackendManager backend;
     private readonly LauncherLocation location;
     private readonly Uri page;
@@ -39,6 +47,7 @@ internal sealed class ProxWindow : Form
         ClientSize = new Size(1250, 820);
         Controls.Add(view);
         Controls.Add(loading);
+        Controls.Add(dashboardError);
 
         var open = new ToolStripMenuItem("Open Dashboard");
         open.Click += (_, _) => ShowDashboard();
@@ -163,6 +172,12 @@ internal sealed class ProxWindow : Form
         base.OnFormClosing(args);
     }
 
+    protected override void WndProc(ref Message message)
+    {
+        base.WndProc(ref message);
+        if (message.Msg == WmSettingChange && loading?.Visible == true) loading.RefreshAnimation();
+    }
+
     private void UpdateTray()
     {
         var state = backend.Status;
@@ -226,12 +241,14 @@ internal sealed class ProxWindow : Form
             dashboardReady = true;
             view.Visible = true;
             loading.Visible = false;
+            dashboardError.Visible = false;
             core.Navigate(page.AbsoluteUri);
         }
         catch (Exception error)
         {
             if (shuttingDown || IsDisposed) return;
-            loading.Text = "The PROX dashboard could not open.\nReopen it from the PROX tray icon to retry.";
+            loading.Visible = false;
+            dashboardError.Visible = true;
             MessageBox.Show(this, error.Message, "PROX could not open the dashboard", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally

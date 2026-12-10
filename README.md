@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./logo.jpg" alt="PROX" width="144">
+<img src="./src/assets/PROX-logo.png" alt="PROX" width="144">
 
 # PROX
 
@@ -31,7 +31,7 @@ From everyday configuration to troubleshooting, keep the essentials close at han
 
 ### Windows app
 
-Download `PROX-Setup-x64.exe` or `PROX-Setup-arm64.exe` from [PROX releases](https://github.com/Ayush-hui/PROX/releases). Double-click it and follow the PROX setup wizard. Find PROX in Windows Search, pin it to the taskbar, or choose the desktop shortcut at the end of setup.
+Download `PROX-Setup-vX.Y.Z-x64.exe` or `PROX-Setup-vX.Y.Z-arm64.exe` from [PROX releases](https://github.com/Ayush-hui/PROX/releases). Double-click it and follow the PROX setup wizard. Find PROX in Windows Search, pin it to the taskbar, or choose the desktop shortcut at the end of setup.
 
 The first launch opens the dashboard for setup. PROX downloads the verified, official CLIProxyAPI executable when needed. Choose a management key and use it to sign in. By default, the proxy listens on `127.0.0.1:8317`, with its settings, accounts, and desktop sign-in stored under `%LOCALAPPDATA%\PROX\backend`.
 

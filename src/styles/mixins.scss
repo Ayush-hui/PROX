@@ -4,24 +4,6 @@
 
 @use './variables.scss' as *;
 
-@mixin prox-brand-mark($size: 23px, $glyph-size: 10px) {
-  width: $size;
-  height: $size;
-  display: inline-grid;
-  place-items: center;
-  border: 1px solid currentColor;
-  border-radius: var(--radius-small);
-  flex-shrink: 0;
-
-  &::before {
-    content: '';
-    width: $glyph-size;
-    height: $glyph-size;
-    background: linear-gradient(135deg, currentColor 48%, transparent 49% 61%, currentColor 62%);
-    transform: rotate(-9deg);
-  }
-}
-
 // 响应式断点
 @mixin mobile {
   @media (max-width: #{$breakpoint-mobile}) {

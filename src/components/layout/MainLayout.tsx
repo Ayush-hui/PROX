@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { matchPath, NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import proxLogo from '@/assets/PROX-logo.png';
 import { Button } from '@/components/ui/Button';
 import { PageTransition } from '@/components/common/PageTransition';
 import {
@@ -1176,7 +1177,7 @@ export function MainLayout() {
         >
           <div className="sidebar-header">
             <div className="sidebar-brand" title={t('title.login')}>
-              <span className="sidebar-brand-mark" aria-hidden="true" />
+              <img className="sidebar-brand-mark" src={proxLogo} alt="" />
               {showSidebarLabels && (
                 <span className="sidebar-brand-text">
                   <span className="sidebar-brand-title">PROX</span>

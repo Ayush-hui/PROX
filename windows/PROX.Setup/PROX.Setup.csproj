@@ -10,7 +10,8 @@
     <Product>PROX</Product>
   </PropertyGroup>
   <ItemGroup>
-    <Resource Include="Assets/prox.png" />
+    <Resource Include="../../src/assets/PROX-logo.png" Link="Assets/PROX-logo.png" />
+    <Resource Include="../../src/assets/prox.ico" Link="Assets/prox.ico" />
     <Resource Include="Assets/DM-Sans.ttf" />
     <EmbeddedResource Include="../../LICENSE" LogicalName="PROX.Setup.License" />
     <EmbeddedResource Include="Assets/OFL-DM-Sans.txt" LogicalName="PROX.Setup.FontLicense" />

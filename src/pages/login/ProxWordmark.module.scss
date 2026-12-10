@@ -1,5 +1,3 @@
-@use '../../styles/mixins' as *;
-
 .wordmark {
   display: inline-flex;
   align-items: center;
@@ -11,5 +9,8 @@
 }
 
 .logo {
-  @include prox-brand-mark(0.8em, 0.35em);
+  width: 0.8em;
+  height: 0.8em;
+  flex-shrink: 0;
+  object-fit: contain;
 }

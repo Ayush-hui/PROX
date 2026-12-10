@@ -271,8 +271,7 @@
 .splashLogo {
   width: 56px;
   height: 56px;
-  border-radius: 14px;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .splashText {
