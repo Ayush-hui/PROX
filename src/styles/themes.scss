@@ -1,0 +1,265 @@
+:root {
+  color-scheme: light;
+  --surface-inset: 9px;
+  --radius-frame: 45px;
+  --radius-inset: calc(var(--radius-frame) - var(--surface-inset));
+  --radius-inner: calc(var(--radius-inset) - var(--surface-inset));
+  --radius-group: 26px;
+  --radius-group-inset: calc(var(--radius-group) - 6px);
+  --radius-control: 14px;
+  --radius-pill-control: calc(var(--radius-inset) / 2);
+  --radius-small: 10px;
+  --focus-color: #1e62c5;
+  --field-focus-border: rgb(28 25 23 / 55%);
+  --row-text: #303846;
+  --row-muted: #535c6a;
+  --row-icon: #606874;
+  --quota-good: #11805b;
+  --quota-warning: #9a6600;
+  --quota-low: #bd3640;
+  --font-editorial: 'DM Sans', 'Segoe UI', sans-serif;
+  --font-wordmark: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  // 表面层级：侧栏 < 页面 < 卡片 < 浮层，逐层变亮
+  --bg-secondary: #f6f7f9;
+  --bg-primary: #fff;
+  --bg-tertiary: #eef0f4;
+  --bg-hover: #eef0f4;
+  --bg-quinary: #f9fafb;
+  --bg-error-light: rgba(196, 58, 44, 0.08);
+  --sidebar-bg: var(--bg-primary);
+  --floating-surface: var(--bg-primary);
+  --floating-shadow: 0 12px 28px rgb(22 22 26 / 0.12);
+
+  --text-primary: #171b22;
+  --text-secondary: #303846;
+  --text-tertiary: #535c6a;
+  --text-quaternary: #606874;
+  --text-muted: var(--text-tertiary);
+
+  --border-color: #e1e4e9;
+  --border-secondary: var(--border-color);
+  --border-primary: #d1d6df;
+  --border-hover: #aeb7c4;
+
+  --primary-color: #1e62c5;
+  --primary-hover: #1854ac;
+  --primary-active: #194e99;
+  --primary-solid: var(--text-primary);
+  --primary-solid-hover: #303846;
+  --primary-contrast: #ffffff;
+
+  --success-color: #1b7d52;
+  --quota-medium-color: #9a6600;
+  --warning-color: #b45309;
+  --error-color: #c43a2c;
+  --danger-color: var(--error-color);
+  --info-color: var(--primary-color);
+
+  --warning-bg: rgba(180, 83, 9, 0.1);
+  --warning-border: rgba(180, 83, 9, 0.32);
+  --warning-text: #8a4005;
+
+  --success-badge-bg: rgba(27, 125, 82, 0.1);
+  --success-badge-text: #165f3f;
+  --success-badge-border: rgba(27, 125, 82, 0.32);
+
+  --failure-badge-bg: rgba(196, 58, 44, 0.1);
+  --failure-badge-text: #9e2e22;
+  --failure-badge-border: rgba(196, 58, 44, 0.32);
+
+  --count-badge-bg: color-mix(in srgb, var(--primary-color) 10%, transparent);
+  --count-badge-text: var(--primary-color);
+
+  --shadow: 0 1px 2px 0 rgb(22 22 26 / 0.05);
+  --shadow-lg: 0 10px 20px -4px rgb(22 22 26 / 0.1);
+
+  --radius-md: var(--radius-control);
+
+  // Workbench tokens (Home parity)
+  --primary-8: color-mix(in srgb, var(--primary-color) 8%, transparent);
+  --primary-10: color-mix(in srgb, var(--primary-color) 10%, transparent);
+  --primary-30: color-mix(in srgb, var(--primary-color) 30%, transparent);
+  --amber-color: #d97706;
+  --amber-text: #92400e;
+  --amber-10: color-mix(in srgb, var(--amber-color) 10%, transparent);
+  --amber-30: color-mix(in srgb, var(--amber-color) 30%, transparent);
+  --destructive-color: var(--error-color);
+  --destructive-10: color-mix(in srgb, var(--destructive-color) 10%, transparent);
+  --destructive-30: color-mix(in srgb, var(--destructive-color) 30%, transparent);
+  --muted-bg: var(--bg-tertiary);
+  --muted-foreground: var(--text-secondary);
+  --accent-bg: var(--bg-tertiary);
+
+  // Glass effect (blurred surfaces)
+  --glass-blur: 12px;
+  --glass-backdrop-filter: blur(var(--glass-blur));
+  --glass-filter: blur(var(--glass-blur));
+  --glass-bg: var(--bg-primary);
+  --glass-bg-secondary: var(--bg-secondary);
+  --glass-border: color-mix(in srgb, var(--border-color) 60%, transparent);
+
+  // 可视化配色：与语义色同源；深色模式下重新取步阶（见 [data-theme='dark']）。
+  // 规则：翡翠绿只表达「活的流量」。
+  --viz-success: #10b981;
+  --viz-failure: #c65746;
+
+  // 动效词汇表：内置 ease 太弱，交互反馈统一用强减速曲线。
+  // 按压 160ms / 悬停 200ms，UI 动效不超过 300ms。
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-press: 160ms;
+  --dur-hover: 200ms;
+}
+
+// Wool Paper uses the original parchment surfaces and Prussian blue accents.
+:root:not([data-theme]) {
+  --focus-color: #0e3f66;
+  --row-text: #4d4c52;
+  --row-muted: #6a6970;
+  --row-icon: #6a6970;
+  --bg-secondary: #efece5;
+  --bg-primary: #fbfaf6;
+  --bg-tertiary: #e9e6de;
+  --bg-hover: #e3dfd6;
+  --bg-quinary: #f5f3ee;
+  --sidebar-bg: #e8e5dd;
+  --floating-surface: #fff;
+
+  --text-primary: #16161a;
+  --text-secondary: #4d4c52;
+  --text-tertiary: #6a6970;
+  --text-quaternary: #a09ea4;
+
+  --border-color: #e0dcd2;
+  --border-primary: #cdc8bc;
+  --border-hover: #bdb7aa;
+
+  --primary-color: #0e3f66;
+  --primary-hover: #15507f;
+  --primary-active: #0a3051;
+  --primary-solid: var(--primary-color);
+  --primary-solid-hover: var(--primary-hover);
+
+  --quota-medium-color: #e0aa14;
+  --warning-bg: rgba(180, 83, 9, 0.1);
+  --warning-border: rgba(180, 83, 9, 0.32);
+  --success-badge-bg: rgba(27, 125, 82, 0.1);
+  --success-badge-border: rgba(27, 125, 82, 0.32);
+  --failure-badge-bg: rgba(196, 58, 44, 0.1);
+  --failure-badge-border: rgba(196, 58, 44, 0.32);
+  --count-badge-bg: color-mix(in srgb, var(--primary-color) 10%, transparent);
+}
+
+[data-theme='white'] {
+  --bg-quinary: #fff;
+  --shell-background: var(--bg-primary);
+  --page-layer-background: var(--bg-primary);
+  --border-color: #e2e2e2;
+  --border-primary: #d9d9d9;
+  --primary-color: #0e3f66;
+  --primary-hover: #15507f;
+  --primary-active: #0a3051;
+  --primary-solid: var(--primary-color);
+  --primary-solid-hover: var(--primary-hover);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --focus-color: #66b5ff;
+  --field-focus-border: #eaeaea;
+  --row-text: #b8b8b8;
+  --row-muted: #8a8a8a;
+  --row-icon: #707070;
+  --quota-good: #31c58f;
+  --quota-warning: #edc556;
+  --quota-low: #f27278;
+  --glass-bg: var(--bg-primary);
+  --glass-bg-secondary: var(--bg-primary);
+  --bg-secondary: #000;
+  --bg-primary: #111;
+  --bg-tertiary: #181818;
+  --bg-hover: #181818;
+  --bg-quinary: #111;
+  --bg-error-light: rgba(238, 106, 88, 0.14);
+  --sidebar-bg: var(--bg-primary);
+  --floating-surface: var(--bg-primary);
+  --floating-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+
+  --text-primary: #eaeaea;
+  --text-secondary: #b8b8b8;
+  --text-tertiary: #a0a0a0;
+  --text-quaternary: #8a8a8a;
+  --text-muted: var(--text-tertiary);
+
+  --border-color: #2b2b2b;
+  --border-secondary: var(--border-color);
+  --border-primary: #3b3b3b;
+  --border-hover: #535353;
+
+  --primary-color: #dedede;
+  --primary-hover: #f2f2f2;
+  --primary-active: #fff;
+  --primary-solid: #eaeaea;
+  --primary-solid-hover: #fff;
+  --primary-contrast: #111;
+
+  --success-color: #3fb67f;
+  --quota-medium-color: #edc556;
+  --warning-color: #eda93a;
+  --error-color: #ee6a58;
+  --danger-color: var(--error-color);
+  --info-color: var(--primary-color);
+
+  --warning-bg: rgba(237, 169, 58, 0.14);
+  --warning-border: rgba(237, 169, 58, 0.4);
+  --warning-text: #f4c473;
+
+  --success-badge-bg: rgba(63, 182, 127, 0.14);
+  --success-badge-text: #73d0a4;
+  --success-badge-border: rgba(63, 182, 127, 0.4);
+
+  --failure-badge-bg: rgba(238, 106, 88, 0.16);
+  --failure-badge-text: #f59a8c;
+  --failure-badge-border: rgba(238, 106, 88, 0.42);
+
+  --count-badge-bg: color-mix(in srgb, var(--primary-color) 18%, transparent);
+  --count-badge-text: var(--primary-active);
+
+  --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.35);
+  --shadow-lg: 0 10px 20px -4px rgb(0 0 0 / 0.4);
+
+  --radius-md: var(--radius-control);
+
+  // Workbench tokens (Home parity, deeper amber for dark)
+  --primary-8: color-mix(in srgb, var(--primary-color) 8%, transparent);
+  --primary-10: color-mix(in srgb, var(--primary-color) 10%, transparent);
+  --primary-30: color-mix(in srgb, var(--primary-color) 30%, transparent);
+  --amber-color: #f59e0b;
+  --amber-text: #fcd34d;
+  --amber-10: color-mix(in srgb, var(--amber-color) 14%, transparent);
+  --amber-30: color-mix(in srgb, var(--amber-color) 38%, transparent);
+  --destructive-color: var(--error-color);
+  --destructive-10: color-mix(in srgb, var(--destructive-color) 14%, transparent);
+  --destructive-30: color-mix(in srgb, var(--destructive-color) 38%, transparent);
+  --muted-bg: var(--bg-tertiary);
+  --muted-foreground: var(--text-secondary);
+  --accent-bg: var(--bg-tertiary);
+
+  --glass-border: color-mix(in srgb, var(--border-color) 55%, transparent);
+
+  // 深色卡面上 #10b981 亮度超出 OKLCH 0.48–0.67 区间，且与失败色的色盲分离度不足，
+  // 因此深色单独降一档。三套主题均已通过对比度/色盲/亮度校验。
+  --viz-success: #0fae78;
+  --viz-failure: #cf4b3a;
+}
+
+@media (max-width: 768px),
+  (prefers-reduced-motion: reduce),
+  (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-backdrop-filter: none;
+    --glass-filter: none;
+    --glass-bg: var(--bg-primary);
+    --glass-bg-secondary: var(--bg-secondary);
+    --glass-border: var(--border-color);
+  }
+}
