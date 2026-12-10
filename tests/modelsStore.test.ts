@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test';
 import { modelsApi } from '../src/services/api/models';
+import { useAuthStore } from '../src/stores/useAuthStore';
 import { useModelsStore } from '../src/stores/useModelsStore';
 import type { ModelInfo } from '../src/utils/models';
 
@@ -20,6 +21,23 @@ afterEach(() => {
 });
 
 describe('models cache request isolation', () => {
+  it('invalidates cached models when the connected backend version changes', async () => {
+    const { serverVersion, serverBuildDate, updateServerVersion } = useAuthStore.getState();
+    spyOn(modelsApi, 'fetchModels').mockResolvedValue([{ name: 'before-update' }]);
+    try {
+      updateServerVersion('8.1.18');
+      await useModelsStore.getState().fetchModels('https://proxy.invalid');
+      updateServerVersion('8.1.18');
+      expect(useModelsStore.getState().models).toEqual([{ name: 'before-update' }]);
+
+      updateServerVersion('8.1.20');
+      expect(useModelsStore.getState().cache).toBeNull();
+      expect(useModelsStore.getState().models).toEqual([]);
+    } finally {
+      updateServerVersion(serverVersion, serverBuildDate);
+    }
+  });
+
   it('does not restore models or connection cache after clearing an in-flight request', async () => {
     const request = deferred();
     spyOn(modelsApi, 'fetchModels').mockReturnValue(request.promise);

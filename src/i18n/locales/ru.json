@@ -2015,6 +2015,15 @@
     "empty_src_desc": "Это меню плагина не предоставляет URL встраиваемой страницы."
   },
   "system_info": {
+    "backend_update_button": "Обновить CLIProxyAPI",
+    "backend_restore_button": "Восстановить предыдущую сборку",
+    "backend_restore_confirm": "CLIProxyAPI будет перезапущен с сохранённым исполняемым файлом.",
+    "backend_update_running": "Подготовка обновления CLIProxyAPI…",
+    "backend_update_restarting": "Перезапуск CLIProxyAPI…",
+    "backend_update_complete": "CLIProxyAPI обновлён.",
+    "backend_restore_complete": "Предыдущая сборка восстановлена.",
+    "backend_update_failed": "Не удалось завершить обновление.",
+    "backend_update_recovered": "Снова работает предыдущая сборка CLIProxyAPI.",
     "version_development": "Версия для разработки",
     "models_refresh_button": "Обновить список",
     "models_refresh_success": "Список доступных моделей обновлён: {{count}}.",

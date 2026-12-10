@@ -19,6 +19,10 @@ style.md
 node_modules
 dist
 dist-ssr
+windows/**/bin/
+windows/**/obj/
+tests/windows/**/bin/
+tests/windows/**/obj/
 *.local
 skills
 

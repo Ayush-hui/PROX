@@ -22,10 +22,9 @@ import {
   useModelsStore,
   useThemeStore,
 } from '@/stores';
-import { apiClient, configApi, modelsApi, versionApi } from '@/services/api';
+import { apiClient, configApi, modelsApi } from '@/services/api';
 import { useApiKeyForModels } from '@/hooks/useApiKeysForModels';
 import { formatDateTimeValue } from '@/utils/format';
-import { compareVersions } from '@/utils/compareVersions';
 import { classifyModels } from '@/utils/models';
 import { STORAGE_KEY_AUTH } from '@/utils/constants';
 import proxLogo from '../../logo.jpg';
@@ -48,6 +47,7 @@ import iconMinimax from '@/assets/icons/minimax.svg';
 import iconXiaomi from '@/assets/icons/xiaomi.svg';
 import iconStepfun from '@/assets/icons/stepfun.svg';
 import iconStepfunDark from '@/assets/icons/stepfun-dark.svg';
+import { useBackendUpdate } from './useBackendUpdate';
 import styles from './SystemPage.module.scss';
 
 const MODEL_CATEGORY_ICONS: Record<string, string | { light: string; dark: string }> = {
@@ -91,7 +91,7 @@ export function SystemPage() {
   const [requestLogDraft, setRequestLogDraft] = useState(false);
   const [requestLogTouched, setRequestLogTouched] = useState(false);
   const [requestLogSaving, setRequestLogSaving] = useState(false);
-  const [checkingVersion, setCheckingVersion] = useState(false);
+  const backend = useBackendUpdate();
 
   const versionTapCount = useRef(0);
   const modelsRequestId = useRef(0);
@@ -111,9 +111,28 @@ export function SystemPage() {
     __APP_VERSION__ === 'dev'
       ? t('system_info.version_development')
       : __APP_VERSION__ || t('system_info.version_unknown');
-  const apiVersion = auth.serverVersion || t('system_info.version_unknown');
+  const apiVersion = backend.current || t('system_info.version_unknown');
   const buildTime =
     formatDateTimeValue(auth.serverBuildDate, i18n.language) || t('system_info.version_unknown');
+  const updateStatus = backend.busy
+    ? t(
+        backend.state?.phase === 'restarting'
+          ? 'system_info.backend_update_restarting'
+          : 'system_info.backend_update_running'
+      )
+    : backend.state?.error
+      ? `${t(
+          backend.state.phase === 'recovered'
+            ? 'system_info.backend_update_recovered'
+            : 'system_info.backend_update_failed'
+        )} ${backend.state.error}`
+      : undefined;
+  const updateResult =
+    backend.state?.phase === 'updated'
+      ? t('system_info.backend_update_complete')
+      : backend.state?.phase === 'restored'
+        ? t('system_info.backend_restore_complete')
+        : null;
 
   const getIconForCategory = (categoryId: string): string | null => {
     const iconEntry = MODEL_CATEGORY_ICONS[categoryId];
@@ -268,39 +287,6 @@ export function SystemPage() {
     }
   };
 
-  const handleVersionCheck = useCallback(async () => {
-    setCheckingVersion(true);
-    try {
-      const data = await versionApi.checkLatest();
-      const latestRaw = data?.['latest-version'] ?? data?.latest_version ?? data?.latest ?? '';
-      const latest = typeof latestRaw === 'string' ? latestRaw : String(latestRaw ?? '');
-      const comparison = compareVersions(latest, auth.serverVersion);
-
-      if (!latest) {
-        showNotification(t('system_info.version_check_error'), 'error');
-        return;
-      }
-
-      if (comparison === null) {
-        showNotification(t('system_info.version_current_missing'), 'warning');
-        return;
-      }
-
-      if (comparison > 0) {
-        showNotification(t('system_info.version_update_available', { version: latest }), 'info');
-      } else {
-        showNotification(t('system_info.version_is_latest'), 'success');
-      }
-    } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : typeof error === 'string' ? error : '';
-      const suffix = message ? `: ${message}` : '';
-      showNotification(`${t('system_info.version_check_error')}${suffix}`, 'error');
-    } finally {
-      setCheckingVersion(false);
-    }
-  }, [auth.serverVersion, showNotification, t]);
-
   useEffect(() => {
     fetchConfig().catch(() => {
       // ignore
@@ -322,15 +308,20 @@ export function SystemPage() {
   }, []);
 
   useEffect(() => {
-    setModelsRequestLoading(false);
     setSyncingModelCatalog(false);
+    return () => {
+      catalogRequestId.current += 1;
+    };
+  }, [auth.connectionStatus, auth.apiBase, auth.managementKey]);
+
+  useEffect(() => {
+    setModelsRequestLoading(false);
     fetchModels();
     return () => {
       modelsRequestId.current += 1;
-      catalogRequestId.current += 1;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auth.connectionStatus, auth.apiBase, auth.managementKey]);
+  }, [auth.connectionStatus, auth.apiBase, auth.managementKey, auth.serverVersion]);
 
   return (
     <div className={styles.container}>
@@ -362,15 +353,47 @@ export function SystemPage() {
                   variant="ghost"
                   size="sm"
                   className={styles.tileAction}
-                  onClick={() => void handleVersionCheck()}
-                  loading={checkingVersion}
-                  title={t('system_info.version_check_button')}
-                  aria-label={t('system_info.version_check_button')}
+                  onClick={() => void backend.check()}
+                  disabled={backend.busy || auth.connectionStatus !== 'connected'}
+                  loading={backend.checking}
                 >
                   {t('system_info.version_check_button')}
                 </Button>
               </div>
               <div className={styles.tileValue}>{apiVersion}</div>
+              <div className={styles.updateStatus} role="status">
+                {!backend.busy && backend.available && (
+                  <div>
+                    {t('system_info.version_update_available', { version: backend.available })}
+                  </div>
+                )}
+                {updateStatus ?? (!backend.available && updateResult)}
+              </div>
+              {!backend.busy && (
+                <div className={styles.updateActions}>
+                  {backend.available && backend.canInstall && (
+                    <Button size="sm" onClick={() => void backend.change('install')}>
+                      {t('system_info.backend_update_button')}
+                    </Button>
+                  )}
+                  {backend.state?.canRestore && backend.canInstall && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        showConfirmation({
+                          title: t('system_info.backend_restore_button'),
+                          message: t('system_info.backend_restore_confirm'),
+                          confirmText: t('common.confirm'),
+                          onConfirm: () => backend.change('restore'),
+                        })
+                      }
+                    >
+                      {t('system_info.backend_restore_button')}
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className={styles.infoTile}>

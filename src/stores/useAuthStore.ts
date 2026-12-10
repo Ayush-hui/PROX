@@ -227,6 +227,9 @@ export const useAuthStore = create<AuthStoreState>()(
 
       // 更新服务器版本
       updateServerVersion: (version, buildDate) => {
+        if (version && get().serverVersion && version !== get().serverVersion) {
+          useModelsStore.getState().clearCache();
+        }
         set({
           serverVersion: version || null,
           serverBuildDate: buildDate || null,

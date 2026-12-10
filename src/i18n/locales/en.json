@@ -2001,6 +2001,15 @@
     "empty_src_desc": "This plugin menu does not provide an embeddable page URL."
   },
   "system_info": {
+    "backend_update_button": "Update CLIProxyAPI",
+    "backend_restore_button": "Restore previous build",
+    "backend_restore_confirm": "This will restart CLIProxyAPI with the saved executable.",
+    "backend_update_running": "Preparing CLIProxyAPI update…",
+    "backend_update_restarting": "Restarting CLIProxyAPI…",
+    "backend_update_complete": "CLIProxyAPI updated.",
+    "backend_restore_complete": "Previous build restored.",
+    "backend_update_failed": "Update could not be completed.",
+    "backend_update_recovered": "The previous CLIProxyAPI build is running again.",
     "version_development": "Development",
     "models_refresh_button": "Refresh list",
     "models_refresh_success": "Available models refreshed: {{count}}.",

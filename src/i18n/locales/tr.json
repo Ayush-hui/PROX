@@ -2001,6 +2001,15 @@
     "empty_src_desc": "Bu Eklenti Menüsü Gömülebilir Bir Sayfa URL'si Sağlamıyor."
   },
   "system_info": {
+    "backend_update_button": "CLIProxyAPI’yi güncelle",
+    "backend_restore_button": "Önceki derlemeyi geri yükle",
+    "backend_restore_confirm": "CLIProxyAPI, kaydedilen çalıştırılabilir dosyayla yeniden başlatılacak.",
+    "backend_update_running": "CLIProxyAPI güncellemesi hazırlanıyor…",
+    "backend_update_restarting": "CLIProxyAPI yeniden başlatılıyor…",
+    "backend_update_complete": "CLIProxyAPI güncellendi.",
+    "backend_restore_complete": "Önceki derleme geri yüklendi.",
+    "backend_update_failed": "Güncelleme tamamlanamadı.",
+    "backend_update_recovered": "Önceki CLIProxyAPI derlemesi yeniden çalışıyor.",
     "version_development": "Geliştirme sürümü",
     "models_refresh_button": "Listeyi yenile",
     "models_refresh_success": "Kullanılabilir model listesi yenilendi: {{count}}.",

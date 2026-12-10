@@ -29,8 +29,20 @@ From everyday configuration to troubleshooting, keep the essentials close at han
 
 ## Quick start
 
+### Windows app
+
+Download `PROX.exe` for Windows x64 or `PROX-arm64.exe` for Windows on ARM from [PROX releases](https://github.com/Ayush-hui/PROX/releases). The app uses Microsoft Edge WebView2 and downloads the verified official CLIProxyAPI executable on first launch. Choose a management key, then use it to sign in. The backend runs locally on `127.0.0.1:8317` and its files live under `%LOCALAPPDATA%\PROX\backend`.
+
+Open **About PROX**, select **Check for updates**, then choose **Update CLIProxyAPI** when a release is available. The app replaces the backend executable and restarts it with the same configuration. It restores the old executable if the new one fails its startup checks. **Restore previous build** lets you swap back later. Each successful update keeps one previous executable. Your settings, OAuth files, and desktop login profile stay in place. Provider availability and the live model list can change with the backend release.
+
+To use an existing portable v8 installation, stop it and start PROX with `PROX.exe --backend-dir "C:\path\to\CLIProxyAPI"`. The selected directory must contain `config.yaml` and `cli-proxy-api.exe` and be writable by your Windows account. If the API listens on a different local HTTP port, also pass `--port PORT`. Use the existing management key to sign into the desktop profile. PROX launches this installation with `-config config.yaml` and the same directory, so use this option for a standalone installation launched that way.
+
+If CLIProxyAPI stops starting after an update, close PROX and copy `cli-proxy-api.previous.exe` over `cli-proxy-api.exe` in the backend directory. Reopen PROX with the same launch options.
+
+### Browser UI
+
 1. Build PROX or download `management.html` from [PROX releases](https://github.com/Ayush-hui/PROX/releases).
-2. Put `management.html` in the CLIProxyAPI static directory. Set `remote-management.disable-auto-update-panel: true` to keep the local PROX page.
+2. Put `management.html` in the CLIProxyAPI static directory. Set `management.disable-auto-update-panel: true` to keep the local PROX page.
 3. Start your CLIProxyAPI service.
 4. Open `http://<host>:<api_port>/management.html`.
 5. Enter your **management key** and connect.
@@ -83,7 +95,11 @@ bun install --frozen-lockfile
 bun run build
 ```
 
-The output is **`dist/index.html`**, with JavaScript, CSS, fonts, and logos inlined. The release workflow publishes it as `management.html`. **`PROX.exe`** is the planned name of the Windows launcher.
+The output is **`dist/index.html`**, with JavaScript, CSS, fonts, and logos inlined. The release workflow publishes it as `management.html` and embeds the same build in the Windows launcher. To build `PROX.exe` locally on Windows, run the following after `bun run build` with the .NET 10 SDK.
+
+```powershell
+dotnet publish windows/PROX -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+```
 
 Use `bun run preview` to serve the build locally.
 

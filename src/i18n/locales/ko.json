@@ -2001,6 +2001,15 @@
     "empty_src_desc": "이 플러그인 메뉴는 포함 가능한 페이지 URL을 제공하지 않습니다."
   },
   "system_info": {
+    "backend_update_button": "CLIProxyAPI 업데이트",
+    "backend_restore_button": "이전 빌드 복원",
+    "backend_restore_confirm": "저장된 실행 파일로 CLIProxyAPI를 다시 시작합니다.",
+    "backend_update_running": "CLIProxyAPI 업데이트 준비 중…",
+    "backend_update_restarting": "CLIProxyAPI 다시 시작 중…",
+    "backend_update_complete": "CLIProxyAPI가 업데이트되었습니다.",
+    "backend_restore_complete": "이전 빌드가 복원되었습니다.",
+    "backend_update_failed": "업데이트를 완료할 수 없습니다.",
+    "backend_update_recovered": "이전 CLIProxyAPI 빌드가 다시 실행 중입니다.",
     "version_development": "개발 버전",
     "models_refresh_button": "목록 새로고침",
     "models_refresh_success": "사용 가능한 모델 목록을 새로고침했습니다: {{count}}개.",

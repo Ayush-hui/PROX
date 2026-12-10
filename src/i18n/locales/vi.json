@@ -1946,6 +1946,15 @@
     "empty_src_desc": "Menu plugin này không cung cấp URL trang nhúng được."
   },
   "system_info": {
+    "backend_update_button": "Cập nhật CLIProxyAPI",
+    "backend_restore_button": "Khôi phục bản dựng trước",
+    "backend_restore_confirm": "CLIProxyAPI sẽ khởi động lại bằng tệp thực thi đã lưu.",
+    "backend_update_running": "Đang chuẩn bị cập nhật CLIProxyAPI…",
+    "backend_update_restarting": "Đang khởi động lại CLIProxyAPI…",
+    "backend_update_complete": "Đã cập nhật CLIProxyAPI.",
+    "backend_restore_complete": "Đã khôi phục bản dựng trước.",
+    "backend_update_failed": "Không thể hoàn tất cập nhật.",
+    "backend_update_recovered": "Bản dựng CLIProxyAPI trước đó đang chạy lại.",
     "version_development": "Bản phát triển",
     "models_refresh_button": "Làm mới danh sách",
     "models_refresh_success": "Đã làm mới danh sách mô hình khả dụng: {{count}}.",

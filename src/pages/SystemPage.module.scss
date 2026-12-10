@@ -90,6 +90,7 @@
 
 .tileHeader {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: $spacing-sm;
@@ -100,6 +101,27 @@
   flex-shrink: 0;
   white-space: nowrap;
   margin: -4px -8px 0 0;
+}
+
+.updateStatus {
+  color: var(--text-secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.updateActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-xs;
+
+  :global(.btn) {
+    border-radius: var(--radius-group-inset);
+  }
+}
+
+.updateStatus:empty,
+.updateActions:empty {
+  display: none;
 }
 
 .tileValue {

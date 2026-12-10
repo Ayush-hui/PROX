@@ -111,6 +111,7 @@ export const getProviderKeyCounts = (config: Config) => ({
 export function useDashboardOverview() {
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
   const apiBase = useAuthStore((state) => state.apiBase);
+  const serverVersion = useAuthStore((state) => state.serverVersion);
   const config = useConfigStore((state) => state.config);
   const fetchConfig = useConfigStore((state) => state.fetchConfig);
 
@@ -158,8 +159,11 @@ export function useDashboardOverview() {
     if (!connected) return;
     void fetchConfig().catch(() => undefined);
     void loadAuthFiles();
+  }, [connected, fetchConfig, loadAuthFiles]);
+
+  useEffect(() => {
     void loadModels();
-  }, [connected, fetchConfig, loadAuthFiles, loadModels]);
+  }, [loadModels, serverVersion]);
 
   const refresh = useCallback(async () => {
     if (!connected) return;

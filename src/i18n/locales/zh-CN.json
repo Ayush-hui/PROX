@@ -1994,6 +1994,15 @@
     "empty_src_desc": "该插件菜单未提供可嵌入的页面地址。"
   },
   "system_info": {
+    "backend_update_button": "更新 CLIProxyAPI",
+    "backend_restore_button": "恢复上一版本",
+    "backend_restore_confirm": "这将使用已保存的可执行文件重启 CLIProxyAPI。",
+    "backend_update_running": "正在准备 CLIProxyAPI 更新…",
+    "backend_update_restarting": "正在重启 CLIProxyAPI…",
+    "backend_update_complete": "CLIProxyAPI 已更新。",
+    "backend_restore_complete": "已恢复上一版本。",
+    "backend_update_failed": "无法完成更新。",
+    "backend_update_recovered": "上一版本的 CLIProxyAPI 已重新运行。",
     "version_development": "开发版本",
     "models_refresh_button": "刷新列表",
     "models_refresh_success": "可用模型列表已刷新，共 {{count}} 个。",
