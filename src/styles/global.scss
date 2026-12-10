@@ -1,0 +1,67 @@
+/**
+ * 全局样式
+ */
+
+@use './variables.scss' as *;
+@use './mixins.scss' as *;
+@use './reset.scss';
+@use './themes.scss';
+@use './components.scss';
+@use './layout.scss';
+@use '../assets/fonts/dm-sans';
+
+// Keep the keyboard ring visible even where a control uses a local outline reset.
+:is(#root, [role='dialog']) :is(
+  a[href], button, summary, input, select, textarea, [tabindex]
+):focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: var(--focus-offset, 2px);
+}
+
+.main-content a[href]:not([class~='btn']) {
+  text-decoration-line: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (forced-colors: active) {
+  :root {
+    --focus-color: Highlight;
+  }
+}
+
+body {
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+  transition:
+    background-color $transition-normal,
+    color $transition-normal;
+}
+
+html.modal-open,
+body.modal-open {
+  overflow: hidden;
+}
+
+body.modal-open .content {
+  overflow: hidden;
+}
+
+// 滚动条样式
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: $radius-full;
+
+  &:hover {
+    background: var(--border-hover);
+  }
+}
+

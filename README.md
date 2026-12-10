@@ -1,5 +1,173 @@
+<div align="center">
+
+<img src="./logo.jpg" alt="PROX" width="144">
+
 # PROX
 
-PROX is a new web interface for managing CLIProxyAPI on Windows. The CLIProxyAPI executable serves the dashboard locally, so you can open it in your browser.
+PROX is a single-file dashboard for managing providers, credentials, quotas, and logs on a CLIProxyAPI server.
 
-A future release will let you update CLIProxyAPI directly from the dashboard while keeping your PROX interface, saved settings, and sign-ins.
+[![Backend: v8](https://img.shields.io/badge/Backend-v8-5865F2?style=flat-square)](https://github.com/router-for-me/CLIProxyAPI)
+[![Single-file build](https://img.shields.io/badge/Build-single_HTML-0F766E?style=flat-square)](#deployment)
+[![License: MIT](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](LICENSE)
+
+[Get started](#quick-start) · [Features](#features) · [Development](#development) · [Releases](https://github.com/Ayush-hui/PROX/releases)
+
+</div>
+
+---
+
+## One place to manage your instance
+
+From everyday configuration to troubleshooting, keep the essentials close at hand.
+
+| Configure | Connect | Observe |
+| --- | --- | --- |
+| Edit settings visually or in YAML, with a diff before saving. | Manage provider keys, auth files, and OAuth flows. | Check instance status, provider quotas, and request logs. |
+
+> [!IMPORTANT]
+> PROX requires **CLIProxyAPI v8 or newer** and connects to an instance you run. It uses the **v8 Management API** (`/v8/management`) and v8 configuration layout, with no v0 fallback. Plugin resources and custom extensions retain their backend-declared paths.
+
+## Quick start
+
+### Windows app
+
+Download `PROX.exe` for Windows x64 or `PROX-arm64.exe` for Windows on ARM from [PROX releases](https://github.com/Ayush-hui/PROX/releases). The app uses Microsoft Edge WebView2 and downloads the verified official CLIProxyAPI executable on first launch. Choose a management key, then use it to sign in. The backend runs locally on `127.0.0.1:8317` and its files live under `%LOCALAPPDATA%\PROX\backend`.
+
+Open **About PROX**, select **Check for updates**, then choose **Update CLIProxyAPI** when a release is available. The app replaces the backend executable and restarts it with the same configuration. It restores the old executable if the new one fails its startup checks. **Restore previous build** lets you swap back later. Each successful update keeps one previous executable. Your settings, OAuth files, and desktop login profile stay in place. Provider availability and the live model list can change with the backend release.
+
+To use an existing portable v8 installation, stop it and start PROX with `PROX.exe --backend-dir "C:\path\to\CLIProxyAPI"`. The selected directory must contain `config.yaml` and `cli-proxy-api.exe` and be writable by your Windows account. If the API listens on a different local HTTP port, also pass `--port PORT`. Use the existing management key to sign into the desktop profile. PROX launches this installation with `-config config.yaml` and the same directory, so use this option for a standalone installation launched that way.
+
+If CLIProxyAPI stops starting after an update, close PROX and copy `cli-proxy-api.previous.exe` over `cli-proxy-api.exe` in the backend directory. Reopen PROX with the same launch options.
+
+### Browser UI
+
+1. Build PROX or download `management.html` from [PROX releases](https://github.com/Ayush-hui/PROX/releases).
+2. Put `management.html` in the CLIProxyAPI static directory. Set `management.disable-auto-update-panel: true` to keep the local PROX page.
+3. Start your CLIProxyAPI service.
+4. Open `http://<host>:<api_port>/management.html`.
+5. Enter your **management key** and connect.
+
+The API address is detected from the page URL and can be changed manually.
+
+> [!NOTE]
+> The **management key** signs you into this UI. Client keys in `access.api-keys` authorize requests to the proxy itself.
+
+<details>
+<summary><strong>Connection settings & remote access</strong></summary>
+
+The UI accepts addresses such as `localhost:8317`, `https://example.com:8317`, or `http://example.com:8317/v8/management`; the management suffix is removed automatically.
+
+Management requests use `Authorization: Bearer <MANAGEMENT_KEY>`. Remote access may require `management.allow-remote: true` on the server. See the [backend documentation](https://github.com/router-for-me/CLIProxyAPI) for authentication rules and server-side limits.
+
+</details>
+
+<details>
+<summary><strong>Upgrading from v7</strong></summary>
+
+Upgrade the backend first and back up `config.yaml`. The backend returns the v8 configuration layout on reads; a successful v8 configuration write migrates the stored file. The editor only writes v8 fields:
+
+- `access.api-keys`: client keys for accessing the proxy.
+- Top-level `api-keys`: upstream provider groups.
+
+</details>
+
+## Features
+
+| Area | What you can do |
+| --- | --- |
+| **Dashboard** | See connection status, server version, build date, and model availability at a glance. |
+| **Configuration** | Edit common settings and client keys visually, or use the YAML editor with search, highlighting, and a save diff preview. |
+| **AI providers** | Configure Gemini, Codex, Claude, Vertex, and OpenAI-compatible providers; manage keys, headers, proxies, and model mappings. |
+| **Auth files & OAuth** | Upload, download, and organize credentials; connect supported providers with OAuth or device flows; manage model aliases and exclusions. |
+| **Quotas** | Inspect quota and usage information for supported providers, including Claude, Antigravity, Codex, Kimi, and xAI/Grok. |
+| **Logs** | Follow logs with auto-refresh, search, hide management traffic, and download request error logs. |
+| **Plugins** | Access plugin management when the connected backend advertises support. |
+| **System** | Check for updates, inspect available models, and clear local login data. |
+
+Supports **English, Simplified Chinese, Traditional Chinese, Russian, Vietnamese, Korean, and Turkish**, with browser-language detection and a manual language switch. Responsive layouts support desktop, tablet, and mobile use in modern Chrome, Firefox, Safari, and Edge.
+
+## Deployment
+
+To build your own single-file UI, use **Bun 1.4.3**:
+
+```bash
+bun install --frozen-lockfile
+bun run build
+```
+
+The output is **`dist/index.html`**, with JavaScript, CSS, fonts, and logos inlined. The release workflow publishes it as `management.html` and embeds the same build in the Windows launcher. To build `PROX.exe` locally on Windows, run the following after `bun run build` with the .NET 10 SDK.
+
+```powershell
+dotnet publish windows/PROX -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+```
+
+Use `bun run preview` to serve the build locally.
+
+<details>
+<summary><strong>Release details</strong></summary>
+
+- Tags matching `vX.Y.Z` trigger [the release workflow](.github/workflows/release.yml).
+- The UI version is injected at build time from `VERSION`, then git tags, then the package version, with `dev` as the final fallback.
+- Hash routing and an ES2020 build target keep deployment simple.
+
+</details>
+
+## Development
+
+```bash
+bun install --frozen-lockfile
+bun run dev
+```
+
+Open `http://localhost:5173` and connect to your backend instance.
+
+**Built with** React 19 · TypeScript 6 · Vite 8 · Zustand · Axios · React Router 7 · Motion · CodeMirror 6 · SCSS Modules · i18next.
+
+| Command | Purpose |
+| --- | --- |
+| `bun run dev` | Start the Vite dev server |
+| `bun run build` | TypeScript compilation + production build |
+| `bun run preview` | Serve the build locally |
+| `bun run test` | Run Bun tests |
+| `bun run lint` | Run ESLint; warnings are not treated as failures |
+| `bun run type-check` | Run `tsc --noEmit` |
+| `bun run verify` | Run tests, lint, and build |
+| `bun run format` | Format source files with Prettier |
+
+Issues and PRs are welcome. Include reproduction steps, backend and UI versions, screenshots for UI changes, and verification results. See [AGENTS.md](AGENTS.md) for repository conventions.
+
+## Security
+
+Treat the management key as a secret. When **remember password** is enabled, it is persisted in browser storage using reversible obfuscation — **not encryption**.
+
+Use a trusted device or dedicated browser profile. Enable remote management only after evaluating the exposure of your server.
+
+## Troubleshooting
+
+<details>
+<summary><strong>Connection or authentication problems</strong></summary>
+
+- **Cannot connect / 401:** check the API address and management key. Remote connections may require remote management to be enabled.
+- **Repeated authentication failures:** the server may temporarily block remote IPs.
+
+</details>
+
+<details>
+<summary><strong>Missing pages, unsupported features, or failed tests</strong></summary>
+
+- **Logs page missing:** enable “Logging to file” in Basic Settings.
+- **Feature unsupported:** check the backend version and whether the relevant endpoint is enabled. Some capabilities depend on backend support.
+- **Model list unavailable:** querying `/v1/models` requires at least one proxy API key.
+- **OpenAI provider test fails:** this test runs in the browser and depends on the provider's network reachability and CORS policy. Failure does not necessarily mean the backend cannot reach it.
+
+</details>
+
+---
+
+<div align="center">
+
+Built on [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) and the [upstream management UI](https://github.com/router-for-me/Cli-Proxy-API-Management-Center).
+
+[Report a PROX issue](https://github.com/Ayush-hui/PROX/issues) · [MIT License](LICENSE)
+
+</div>

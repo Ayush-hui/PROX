@@ -1,0 +1,335 @@
+@use '../../styles/mixins' as *;
+
+/* ============================================================
+ * 额度页壳层：纯布局，视觉细节都在各组件的 colocated 模块里。
+ * ============================================================ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* ---------- 工作区（tabs + 网格 + 分页） ---------- */
+
+.workbench {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tabsRow {
+  --tab-strip-fade-surface: var(--bg-primary);
+
+  margin-bottom: 3px;
+  min-width: 0;
+
+  [role='group'] {
+    align-items: center;
+    justify-content: safe center;
+    gap: 4px;
+    min-height: 48px;
+    padding: 6px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-group);
+    background: var(--bg-primary);
+  }
+
+  [role='group'] > button {
+    padding: 5px 8px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-group-inset);
+
+    &[aria-pressed='true'] {
+      border-color: var(--border-primary);
+    }
+  }
+
+  [role='group'] > button:first-child {
+    min-width: 80px;
+    justify-content: center;
+
+    > svg {
+      display: none;
+    }
+  }
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  min-width: 0;
+}
+
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 310px;
+  margin-inline-start: 8px;
+  min-width: 0;
+  height: 36px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-group);
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+
+  &:is(:hover, :focus-within) {
+    border-color: var(--border-hover);
+    background: var(--bg-hover);
+  }
+
+  &:focus-within {
+    border-color: var(--text-secondary);
+  }
+}
+
+.searchIcon {
+  position: absolute;
+  left: 11px;
+  pointer-events: none;
+}
+
+.searchInput {
+  --focus-offset: 0px;
+
+  @media (forced-colors: none) {
+    --focus-color: var(--text-secondary);
+  }
+
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 42px 0 35px;
+  border: 0;
+  border-radius: inherit;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  appearance: none;
+
+  &::placeholder {
+    color: var(--text-tertiary);
+  }
+
+  &::-webkit-search-cancel-button,
+  &::-webkit-search-decoration {
+    appearance: none;
+  }
+}
+
+.clearSearch {
+  position: absolute;
+  right: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+.viewControls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.sort {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+
+  button[aria-haspopup='listbox'] {
+    height: 36px;
+    border-color: var(--border-color);
+    border-radius: var(--radius-pill-control);
+    background: var(--bg-primary);
+    box-shadow: none;
+    color: var(--text-secondary);
+
+    &:focus-visible,
+    &[aria-expanded='true'] {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 2px;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+    }
+  }
+}
+
+.sortOrder {
+  min-width: 172px;
+
+  > div {
+    width: 100%;
+  }
+
+  button[aria-haspopup='listbox'] {
+    padding-inline: 14px;
+    color: var(--text-primary);
+    font-size: 16px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .clearSearch:hover,
+  .sort button[aria-haspopup='listbox']:hover {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clearSearch:active {
+    transform: none;
+  }
+}
+
+@include mobile {
+  .search {
+    flex: 1 1 220px;
+    margin-inline-start: 0;
+    height: 40px;
+  }
+
+  .clearSearch {
+    width: 36px;
+    height: 36px;
+  }
+
+  .sort button[aria-haspopup='listbox'] {
+    height: 40px;
+  }
+}
+
+.errorBanner {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--danger-color);
+  background: var(--bg-error-light);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-group-inset);
+  padding: 9px 12px;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 卡片网格 ----------
+ * 列宽由 CSS 决定（不再用 JS 测量）：额度卡承载水位条，取 340px 下限，
+ * 与认证文件页配额模式（.gridQuota）同一档。 */
+
+.grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  align-items: stretch;
+}
+
+.ledger {
+  container-type: inline-size;
+  --ledger-inset: var(--surface-inset);
+
+  &:not(:has(.groupHeading)) {
+    display: grid;
+    gap: 6px;
+    padding: var(--ledger-inset);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-frame);
+    background: var(--bg-primary);
+  }
+
+  // StackedColumns keeps the same keyed rows when the user switches layouts.
+  &:has(.groupHeading) > div {
+    padding-inline: var(--ledger-inset);
+    border-inline: 1px solid var(--border-color);
+    background: var(--bg-primary);
+
+    &:has(> .groupHeading) {
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+      border-start-start-radius: var(--radius-frame);
+      border-start-end-radius: var(--radius-frame);
+
+      &:not(:first-child) {
+        margin-top: 12px;
+      }
+    }
+
+    &:has(> [data-quota-ledger]) {
+      padding-top: 6px;
+    }
+
+    &:is(:last-child, :has(+ div > .groupHeading)) {
+      padding-bottom: var(--ledger-inset);
+      border-bottom: 1px solid var(--border-color);
+      border-end-start-radius: var(--radius-frame);
+      border-end-end-radius: var(--radius-frame);
+    }
+  }
+}
+
+.groupHeading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 2px 13px 3px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 650;
+
+  span {
+    color: var(--row-muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+}
+
+/* ---------- 分页 ---------- */
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.pageInfo {
+  font-family: $font-mono;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+@include mobile {
+  .page {
+    gap: 16px;
+  }
+}
