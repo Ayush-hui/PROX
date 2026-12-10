@@ -16,6 +16,7 @@ import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { formatCompactNumber, formatDateValue, formatPercent } from '@/utils/format';
 import { useDashboardOverview } from './hooks/useDashboardOverview';
 import { LiveWire } from './components/LiveWire';
+import { DesktopProxyCard } from './components/DesktopProxyCard';
 import { Meter } from './components/Meter';
 import { Sparkline } from './components/Sparkline';
 import { ThroughputChart } from './components/ThroughputChart';
@@ -113,6 +114,7 @@ function ProviderFleetRow({ provider, name }: { provider: ProviderTraffic; name:
 
 export function DashboardPage() {
   const { t, i18n } = useTranslation();
+  const apiBase = useAuthStore((state) => state.apiBase);
   const serverVersion = useAuthStore((state) => state.serverVersion);
   const serverBuildDate = useAuthStore((state) => state.serverBuildDate);
 
@@ -289,6 +291,7 @@ export function DashboardPage() {
 
   return (
     <div className={styles.page}>
+      <DesktopProxyCard apiBase={apiBase} />
       {/* ---------- Hero ---------- */}
       <section className={styles.hero} ref={heroRef}>
         <div className={styles.heroCopy}>

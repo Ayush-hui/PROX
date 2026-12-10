@@ -13,6 +13,7 @@ export interface LoginFormProps {
   showKey: boolean;
   rememberPassword: boolean;
   loading: boolean;
+  submitDisabled?: boolean;
   success?: boolean;
   error: string;
   onApiBaseChange: (value: string) => void;
@@ -31,6 +32,7 @@ export function LoginForm({
   showKey,
   rememberPassword,
   loading,
+  submitDisabled = false,
   success = false,
   error,
   onApiBaseChange,
@@ -49,7 +51,7 @@ export function LoginForm({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!locked) onSubmit();
+    if (!locked && !submitDisabled) onSubmit();
   };
 
   const toggleKeyLabel = showKey ? t('login.hide_key') : t('login.show_key');
@@ -148,7 +150,7 @@ export function LoginForm({
         <button
           type="submit"
           className={styles.submit}
-          disabled={locked}
+          disabled={locked || submitDisabled}
           aria-busy={loading}
           data-state={success ? 'success' : loading ? 'loading' : undefined}
         >

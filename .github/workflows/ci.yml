@@ -48,4 +48,4 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: dotnet test tests/windows/PROX.Tests -c Release
-      - run: dotnet publish windows/PROX -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+      - run: ./windows/Build-Setup.ps1

@@ -4,7 +4,7 @@
 
 # PROX
 
-PROX is a single-file dashboard for managing providers, credentials, quotas, and logs on a CLIProxyAPI server.
+PROX is a Windows desktop app and single-file web dashboard for managing providers, credentials, quotas, and logs on a CLIProxyAPI server.
 
 [![Backend: v8](https://img.shields.io/badge/Backend-v8-5865F2?style=flat-square)](https://github.com/router-for-me/CLIProxyAPI)
 [![Single-file build](https://img.shields.io/badge/Build-single_HTML-0F766E?style=flat-square)](#deployment)
@@ -31,13 +31,23 @@ From everyday configuration to troubleshooting, keep the essentials close at han
 
 ### Windows app
 
-Download `PROX.exe` for Windows x64 or `PROX-arm64.exe` for Windows on ARM from [PROX releases](https://github.com/Ayush-hui/PROX/releases). The app uses Microsoft Edge WebView2 and downloads the verified official CLIProxyAPI executable on first launch. Choose a management key, then use it to sign in. The backend runs locally on `127.0.0.1:8317` and its files live under `%LOCALAPPDATA%\PROX\backend`.
+Download `PROX-Setup-x64.exe` or `PROX-Setup-arm64.exe` from [PROX releases](https://github.com/Ayush-hui/PROX/releases). Double-click it and follow the PROX setup wizard. Find PROX in Windows Search, pin it to the taskbar, or choose the desktop shortcut at the end of setup.
+
+The first launch opens the dashboard for setup. PROX downloads the verified, official CLIProxyAPI executable when needed. Choose a management key and use it to sign in. By default, the proxy listens on `127.0.0.1:8317`, with its settings, accounts, and desktop sign-in stored under `%LOCALAPPDATA%\PROX\backend`.
+
+> **After setup, one click on pinned PROX, or one launch from its desktop shortcut, quietly starts the proxy in the background.**
+>
+> **Click pinned PROX again, launch the desktop shortcut again, or double-click the PROX tray icon by the clock to open the dashboard.** Windows usually uses a double-click to launch desktop shortcuts.
+
+**X** hides the dashboard and keeps the proxy running for your tools. **Quit Proxy** in the dashboard or tray menu stops the server. If the dashboard is open, use **Start Proxy** to bring it back online.
+
+Run the newer PROX installer to update the desktop app. Setup keeps your program folder and shortcuts, settings, connected accounts, and desktop sign-in.
 
 Open **About PROX**, select **Check for updates**, then choose **Update CLIProxyAPI** when a release is available. The app replaces the backend executable and restarts it with the same configuration. It restores the old executable if the new one fails its startup checks. **Restore previous build** lets you swap back later. Each successful update keeps one previous executable. Your settings, OAuth files, and desktop login profile stay in place. Provider availability and the live model list can change with the backend release.
 
-To use an existing portable v8 installation, stop it and start PROX with `PROX.exe --backend-dir "C:\path\to\CLIProxyAPI"`. The selected directory must contain `config.yaml` and `cli-proxy-api.exe` and be writable by your Windows account. If the API listens on a different local HTTP port, also pass `--port PORT`. Use the existing management key to sign into the desktop profile. PROX launches this installation with `-config config.yaml` and the same directory, so use this option for a standalone installation launched that way.
+To keep using an existing standalone CLIProxyAPI v8 installation, stop it and select **Use an existing CLIProxyAPI installation** on the **Install location** screen. Choose the folder containing `config.yaml` and `cli-proxy-api.exe` and enter its local HTTP port. PROX uses the same folder and config, and you can sign in with its existing management key. The standalone installation must be writable by your Windows account.
 
-If CLIProxyAPI stops starting after an update, close PROX and copy `cli-proxy-api.previous.exe` over `cli-proxy-api.exe` in the backend directory. Reopen PROX with the same launch options.
+If CLIProxyAPI cannot start after an update, wait for **Stopped** and close the dashboard. Copy `cli-proxy-api.previous.exe` over `cli-proxy-api.exe` in the backend directory, then launch PROX.
 
 ### Browser UI
 
@@ -95,10 +105,10 @@ bun install --frozen-lockfile
 bun run build
 ```
 
-The output is **`dist/index.html`**, with JavaScript, CSS, fonts, and logos inlined. The release workflow publishes it as `management.html` and embeds the same build in the Windows launcher. To build `PROX.exe` locally on Windows, run the following after `bun run build` with the .NET 10 SDK.
+The output is **`dist/index.html`**, with JavaScript, CSS, fonts, and logos inlined. The release workflow publishes it as `management.html` and embeds the same build in the Windows app. To build the x64 and ARM64 setup files in `dist`, run the following on Windows with the .NET 10 SDK.
 
 ```powershell
-dotnet publish windows/PROX -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+./windows/Build-Setup.ps1
 ```
 
 Use `bun run preview` to serve the build locally.

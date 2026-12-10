@@ -1,0 +1,71 @@
+.card {
+  display: grid;
+  gap: var(--surface-inset);
+  padding: var(--surface-inset);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-frame);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-editorial);
+}
+
+.section {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 17px 20px;
+  border-radius: var(--radius-inset);
+  background: var(--bg-primary);
+  min-width: 0;
+}
+
+.section:focus-within {
+  background: var(--bg-hover);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  width: 100%;
+}
+
+.title {
+  margin: 0;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.status,
+.guide {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.guide {
+  display: grid;
+  gap: 5px;
+  padding-inline-start: 1.25rem;
+}
+
+.error {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--failure-badge-text);
+}
+
+.card .control {
+  min-height: 40px;
+  border-radius: var(--radius-group-inset);
+  padding-inline: 15px;
+  font-family: inherit;
+}
+
+.card .control:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}

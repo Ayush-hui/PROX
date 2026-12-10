@@ -9,7 +9,8 @@ using System.Text.Json;
 
 namespace Prox;
 
-internal sealed record BackendStatus(string Phase, string? Version, bool CanRestore, string? Error);
+internal sealed record BackendStatus(string Phase, string? Version, bool CanRestore, string? Error,
+    bool Running, bool Available, string? LifecycleError, bool SetupComplete);
 
 internal sealed class BackendManager : IDisposable
 {
@@ -24,12 +25,16 @@ internal sealed class BackendManager : IDisposable
     private readonly string previous;
     private readonly string pending;
     private readonly string staging;
+    private readonly string setupMarker;
     private readonly FileStream installationLock;
     private readonly WindowsBackendProcess process;
     private readonly ReleaseSource releases = new(GitHub);
-    private string phase = "starting";
+    private string phase = "offline";
     private Version? version;
     private string? error;
+    private string? lifecycleError;
+    private bool setupComplete;
+    private bool verified;
 
     internal BackendManager(string root, int port)
     {
@@ -41,6 +46,8 @@ internal sealed class BackendManager : IDisposable
         pending = Path.Combine(root, "cli-proxy-api.pending.exe");
         staging = Path.Combine(root, $".prox-stage-{Guid.NewGuid():N}");
         Config = Path.Combine(root, "config.yaml");
+        setupMarker = Path.Combine(root, ".prox-launcher-setup");
+        setupComplete = File.Exists(setupMarker) && File.Exists(Config);
         installationLock = File.Open(Path.Combine(root, ".prox.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         try { process = new WindowsBackendProcess(); }
         catch { installationLock.Dispose(); throw; }
@@ -48,22 +55,46 @@ internal sealed class BackendManager : IDisposable
 
     public Uri Origin { get; }
     public string Config { get; }
-    public bool IsBusy => phase is "starting" or "downloading" or "restarting";
+    private bool IsOperationInProgress => phase is "starting" or "stopping" or "downloading" or "restarting";
+    public bool IsBusy => IsOperationInProgress || (phase == "stop-timed-out" && process.IsRunning);
+    public bool CanRouteRequests => verified && phase is not ("starting" or "stopping" or "restarting") &&
+        process.OwnsListener(port);
 
-    public BackendStatus Status => new(
-        !IsBusy && !process.IsRunning ? "offline" : phase,
-        version?.ToString(),
-        !IsBusy && process.IsRunning && File.Exists(previous) && !File.Exists(pending),
-        error);
-
-    public async Task InitializeAsync(bool adopt, string? newKey)
+    public BackendStatus Status
     {
-        if (IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(listener => listener.Port == port))
-            throw new IOException($"Port {port} is already in use. Close the server using it or select another port.");
+        get
+        {
+            bool running = process.IsRunning;
+            bool waitingForExit = phase == "stop-timed-out";
+            bool lateStop = waitingForExit && !running;
+            bool busy = IsOperationInProgress || (waitingForExit && running);
+            bool available = running && CanRouteRequests;
+            string statusPhase = lateStop ? "stopped" : phase;
+            if (!busy && !running && statusPhase != "stopped") statusPhase = "offline";
+            string? statusError = lateStop ? null : lifecycleError;
+            if (statusPhase == "offline" && verified) statusError ??= "CLIProxyAPI exited unexpectedly.";
+            return new BackendStatus(
+                statusPhase,
+                version?.ToString(),
+                !busy && available && File.Exists(previous) && !File.Exists(pending),
+                error, running, available, statusError,
+                setupComplete);
+        }
+    }
 
+    public async Task<BackendStatus> StartProxyAsync(bool adopt, string? newKey)
+    {
+        if (IsBusy || process.IsRunning) return Status;
+
+        error = null;
+        lifecycleError = null;
+        verified = false;
+        phase = "starting";
         ClearStaging();
         try
         {
+            if (IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(listener => listener.Port == port))
+                throw new IOException($"Port {port} is already in use. Close the server using it or select another port.");
             if (File.Exists(pending)) RestorePending();
             if (adopt && (!File.Exists(executable) || !File.Exists(Config)))
                 throw new IOException("The selected installation needs cli-proxy-api.exe and config.yaml.");
@@ -83,25 +114,54 @@ internal sealed class BackendManager : IDisposable
             if (!File.Exists(Config)) WriteConfig(newKey ?? throw new IOException("A management key is required for setup."));
             version = await StartAsync(expected, newKey);
             if (File.Exists(pending)) File.Delete(pending);
+            verified = true;
             phase = "ready";
+        }
+        catch (Exception failure)
+        {
+            lifecycleError = Describe(failure);
+            try { await process.StopAsync(force: true); }
+            catch (Exception stopFailure) { lifecycleError += $" {Describe(stopFailure)}"; }
+            phase = "failed";
         }
         finally
         {
             ClearStaging();
-            if (phase == "starting") phase = "failed";
         }
+        return Status;
+    }
+
+    public async Task<BackendStatus> CompleteSetupAsync(string key)
+    {
+        if (!setupComplete && !IsBusy && CanRouteRequests)
+        {
+            try
+            {
+                if (await ReadVersionAsync(key, CancellationToken.None) != version || IsBusy || !CanRouteRequests)
+                    return Status;
+                File.WriteAllText(setupMarker, "");
+                setupComplete = true;
+            }
+            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException or
+                HttpRequestException or InvalidOperationException or OperationCanceledException)
+            {
+                lifecycleError = Describe(failure);
+            }
+        }
+        return Status;
     }
 
     public async Task<BackendStatus> ChangeAsync(string action, string? requested, string key)
     {
         if (IsBusy) return Status;
         bool restoring = action == "restore";
-        if (version is null || !process.IsRunning || File.Exists(pending) || (restoring && !Status.CanRestore))
+        if (version is null || !CanRouteRequests || File.Exists(pending) || (restoring && !Status.CanRestore))
             return Status with { Phase = "failed", Error = "The managed server or its recovery copy is unavailable." };
 
         var originalVersion = version;
         var originalStopped = false;
         error = null;
+        lifecycleError = null;
         phase = restoring ? "restarting" : "downloading";
         try
         {
@@ -132,6 +192,7 @@ internal sealed class BackendManager : IDisposable
             phase = "restarting";
             await process.StopAsync();
             originalStopped = true;
+            verified = false;
             var saved = Path.Combine(staging, "original.exe");
             File.Copy(executable, saved);
             File.Move(saved, pending);
@@ -139,6 +200,7 @@ internal sealed class BackendManager : IDisposable
             version = await StartAsync(expected, key);
             // Publishing the backup also commits the update. An interrupted swap leaves pending intact.
             File.Move(pending, previous, overwrite: true);
+            verified = true;
             phase = restoring ? "restored" : "updated";
         }
         catch (Exception failure)
@@ -154,6 +216,7 @@ internal sealed class BackendManager : IDisposable
                     if (File.Exists(pending)) RestorePending();
                     version = await StartAsync(originalVersion, key);
                     if (File.Exists(pending)) File.Delete(pending);
+                    verified = true;
                     phase = "recovered";
                 }
                 catch (Exception recoveryFailure)
@@ -170,7 +233,31 @@ internal sealed class BackendManager : IDisposable
         return Status;
     }
 
-    public Task StopAsync() => process.StopAsync(force: true);
+    public async Task<BackendStatus> QuitProxyAsync()
+    {
+        if (IsBusy) return Status;
+        lifecycleError = null;
+        var previousPhase = phase;
+        phase = "stopping";
+        try
+        {
+            await process.StopAsync(gracefulTimeout: TimeSpan.FromSeconds(30));
+            verified = false;
+            phase = "stopped";
+        }
+        catch (TimeoutException failure)
+        {
+            // Ctrl+C was sent. Keep tracking the same child until its process handle signals exit.
+            phase = "stop-timed-out";
+            lifecycleError = Describe(failure);
+        }
+        catch (Exception failure)
+        {
+            phase = previousPhase;
+            lifecycleError = Describe(failure);
+        }
+        return Status;
+    }
 
     private async Task<Version> StartAsync(Version? expected, string? key)
     {

@@ -42,15 +42,10 @@ jobs:
         env:
           VERSION: ${{ github.ref_name }}
 
-      - name: Build Windows launchers
+      - name: Build Windows installers
         shell: pwsh
         run: |
-          dotnet publish windows/PROX -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet publish windows/PROX -c Release -r win-arm64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Copy-Item windows/PROX/bin/Release/net10.0-windows/win-x64/publish/PROX.exe dist/PROX.exe
-          Copy-Item windows/PROX/bin/Release/net10.0-windows/win-arm64/publish/PROX.exe dist/PROX-arm64.exe
+          ./windows/Build-Setup.ps1
           Move-Item dist/index.html dist/management.html
 
       - name: Generate release notes
@@ -74,8 +69,8 @@ jobs:
           name: PROX ${{ github.ref_name }}
           files: |
             dist/management.html
-            dist/PROX.exe
-            dist/PROX-arm64.exe
+            dist/PROX-Setup-x64.exe
+            dist/PROX-Setup-arm64.exe
           body_path: release-notes.md
           draft: false
           prerelease: false
