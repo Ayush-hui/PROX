@@ -18,6 +18,9 @@ import { DotMatrixHero } from './login/DotMatrixHero';
 import { LoginForm } from './login/LoginForm';
 import { ProxWordmark } from './login/ProxWordmark';
 import { resolveLoginRedirect } from '@/router/loginRedirect';
+import { DesktopProxyCard } from '@/features/dashboard/components/DesktopProxyCard';
+import { useDesktopBackend } from '@/features/dashboard/desktopBackend';
+import { isManagedBackendTarget } from '@/features/dashboard/desktopBackendBridge';
 import styles from './LoginPage.module.scss';
 
 export type LoginPhase = 'idle' | 'connecting' | 'success' | 'exiting';
@@ -121,6 +124,16 @@ export function LoginPage() {
   );
   const [autoLoginSuccess, setAutoLoginSuccess] = useState(false);
   const [error, setError] = useState('');
+  const desktop = useDesktopBackend();
+  const restoreStarted = useRef(false);
+  const [restoreBase] = useState(() => useAuthStore.getState().apiBase || detectedBase);
+  const selectedBase = normalizeApiBase(apiBase) || detectedBase;
+  const localUnavailable = Boolean(
+    desktop && isManagedBackendTarget(selectedBase) && !desktop.status?.available
+  );
+  const restoreWaiting = Boolean(
+    desktop && isManagedBackendTarget(restoreBase) && !desktop.status?.available
+  );
 
   const startReveal = useLoginTransitionStore((state) => state.startReveal);
   const exitTimersRef = useRef<number[]>([]);
@@ -167,6 +180,8 @@ export function LoginPage() {
   );
 
   useEffect(() => {
+    if (restoreWaiting || restoreStarted.current) return;
+    restoreStarted.current = true;
     const splashStartedAt = performance.now();
     const init = async () => {
       try {
@@ -195,16 +210,19 @@ export function LoginPage() {
 
     init();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [restoreWaiting]);
 
   const handleSubmit = useCallback(async () => {
-    if (phase !== 'idle') return;
+    if (phase !== 'idle' || localUnavailable) return;
     if (!managementKey.trim()) {
       setError(t('login.error_required'));
       return;
     }
 
     const baseToUse = apiBase ? normalizeApiBase(apiBase) : detectedBase;
+    // An explicit sign-in supersedes a saved local session waiting for the proxy to restart.
+    restoreStarted.current = true;
+    setAutoLoading(false);
     // 先进入 connecting：登录成功瞬间 isAuthenticated 变真时不会被立即重定向打断
     setPhase('connecting');
     setError('');
@@ -227,6 +245,7 @@ export function LoginPage() {
     apiBase,
     detectedBase,
     leaveTo,
+    localUnavailable,
     login,
     managementKey,
     phase,
@@ -240,7 +259,7 @@ export function LoginPage() {
     return <Navigate to={redirectTarget} replace />;
   }
 
-  const showSplash = autoLoading || autoLoginSuccess;
+  const showSplash = (!restoreWaiting && autoLoading) || autoLoginSuccess;
 
   return (
     <div className={styles.container} data-phase={phase === 'exiting' ? 'exiting' : undefined}>
@@ -282,6 +301,7 @@ export function LoginPage() {
               <h1 className={styles.title}>
                 <ProxWordmark name={t('title.login')} />
               </h1>
+              <DesktopProxyCard apiBase={selectedBase} onLoginScreen />
               <LoginForm
                 apiBase={apiBase}
                 detectedBase={detectedBase}
@@ -290,6 +310,7 @@ export function LoginPage() {
                 showKey={showKey}
                 rememberPassword={rememberPassword}
                 loading={loading}
+                submitDisabled={localUnavailable}
                 success={phase === 'success' || phase === 'exiting'}
                 error={error}
                 onApiBaseChange={setApiBase}

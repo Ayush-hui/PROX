@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationIcon>../../src/assets/prox.ico</ApplicationIcon>
+    <AssemblyTitle>PROX Setup</AssemblyTitle>
+    <Product>PROX</Product>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets/prox.png" />
+    <Resource Include="Assets/DM-Sans.ttf" />
+    <EmbeddedResource Include="../../LICENSE" LogicalName="PROX.Setup.License" />
+    <EmbeddedResource Include="Assets/OFL-DM-Sans.txt" LogicalName="PROX.Setup.FontLicense" />
+    <EmbeddedResource Include="$(ProxLauncher)" LogicalName="PROX.Setup.Launcher" Condition="'$(ProxLauncher)' != ''" />
+    <EmbeddedResource Include="$(WebViewBootstrapper)" LogicalName="PROX.Setup.WebViewBootstrapper" Condition="'$(WebViewBootstrapper)' != ''" />
+  </ItemGroup>
+  <Target Name="RequireSetupPayloads" BeforeTargets="Publish">
+    <Error Condition="!Exists('$(ProxLauncher)')" Text="Pass the published PROX.exe as ProxLauncher." />
+    <Error Condition="!Exists('$(WebViewBootstrapper)')" Text="Pass the Microsoft WebView2 bootstrapper as WebViewBootstrapper." />
+  </Target>
+</Project>

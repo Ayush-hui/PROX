@@ -1,0 +1,142 @@
+<Window x:Class="PROX.Setup.SetupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PROX Setup" Icon="Assets/prox.png" WindowStartupLocation="CenterScreen"
+        Width="770" Height="680" MinWidth="580" MinHeight="480"
+        FontFamily="./Assets/#DM Sans 9pt" FontSize="15" Background="Black"
+        Foreground="{StaticResource Ink}" UseLayoutRounding="True" Closing="OnClosing">
+  <Grid Margin="24">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <DockPanel Margin="14,0,14,16" LastChildFill="False">
+      <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+        <Border Width="30" Height="30" CornerRadius="20" BorderThickness="1"
+                BorderBrush="{StaticResource Ink}" Margin="0,0,10,0" VerticalAlignment="Center">
+          <Rectangle Width="13" Height="13" RenderTransformOrigin="0.5,0.5">
+            <Rectangle.RenderTransform><RotateTransform Angle="-9" /></Rectangle.RenderTransform>
+            <Rectangle.Fill>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#EAEAEA" Offset="0.48" />
+                <GradientStop Color="Transparent" Offset="0.49" />
+                <GradientStop Color="Transparent" Offset="0.61" />
+                <GradientStop Color="#EAEAEA" Offset="0.62" />
+              </LinearGradientBrush>
+            </Rectangle.Fill>
+          </Rectangle>
+        </Border>
+        <TextBlock Text="PROX" FontFamily="Palatino Linotype" FontWeight="Bold" FontSize="25"
+                   LineHeight="32" VerticalAlignment="Center" />
+      </StackPanel>
+      <TextBlock x:Name="StepLabel" DockPanel.Dock="Right" Style="{StaticResource Detail}"
+                 VerticalAlignment="Center" />
+    </DockPanel>
+    <Border Grid.Row="1" Background="{StaticResource Surface}" BorderBrush="{StaticResource Divider}"
+            BorderThickness="1" CornerRadius="45" Padding="27,23">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollViewer x:Name="Body" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      KeyboardNavigation.IsTabStop="False">
+          <Grid Margin="0,0,6,0">
+            <StackPanel x:Name="Welcome">
+              <TextBlock Text="Welcome to PROX" Style="{StaticResource Heading}" />
+              <TextBlock Text="Install the PROX desktop dashboard. PROX runs the official CLIProxyAPI server on this PC so your tools can keep using it when the dashboard is closed."
+                         Style="{StaticResource Detail}" />
+              <Border Style="{StaticResource Inner}" Padding="17">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Top" Text="License terms" Style="{StaticResource Label}" />
+                  <TextBox x:Name="Terms" AutomationProperties.Name="License terms" IsReadOnly="True"
+                           TextWrapping="Wrap" Background="#111111" VerticalContentAlignment="Top"
+                           VerticalScrollBarVisibility="Auto" Height="164" />
+                </DockPanel>
+              </Border>
+              <CheckBox x:Name="AcceptTerms" Content="I accept the license terms"
+                        Checked="OnTermsChanged" Unchecked="OnTermsChanged" />
+            </StackPanel>
+            <StackPanel x:Name="Location" Visibility="Collapsed">
+              <TextBlock Text="Install location" Style="{StaticResource Heading}" />
+              <Border Style="{StaticResource Inner}">
+                <StackPanel>
+                  <TextBlock Text="PROX program files" Style="{StaticResource Label}" />
+                  <TextBlock x:Name="InstallFolderHint" Style="{StaticResource Detail}" Margin="0,0,0,8" />
+                  <DockPanel>
+                    <Button x:Name="BrowseAppButton" Content="Browse…" Click="BrowseApp" DockPanel.Dock="Right"
+                            Margin="8,0,0,0" AutomationProperties.Name="Browse for PROX install folder" />
+                    <TextBox x:Name="AppFolder" IsReadOnly="True" AutomationProperties.Name="PROX install folder" />
+                  </DockPanel>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Inner}">
+                <StackPanel>
+                  <TextBlock Text="Settings and desktop sign-in" Style="{StaticResource Label}" />
+                  <TextBlock x:Name="DataLocation" Style="{StaticResource Detail}" Margin="0,0,0,10" />
+                  <TextBlock Text="Account files" Style="{StaticResource Label}" />
+                  <TextBlock x:Name="AccountLocation" Style="{StaticResource Detail}" />
+                  <CheckBox x:Name="UseExisting" Content="Use an existing CLIProxyAPI installation"
+                            Checked="OnDataChoice" Unchecked="OnDataChoice" />
+                  <StackPanel x:Name="ExistingFields" Visibility="Collapsed">
+                    <DockPanel Margin="0,0,0,8">
+                      <Button Content="Browse…" Click="BrowseBackend" DockPanel.Dock="Right"
+                              Margin="8,0,0,0" AutomationProperties.Name="Browse for existing CLIProxyAPI folder" />
+                      <TextBox x:Name="BackendFolder" IsReadOnly="True" AutomationProperties.Name="Existing CLIProxyAPI folder" />
+                    </DockPanel>
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="Local port" VerticalAlignment="Center" Margin="0,0,10,0" />
+                      <TextBox x:Name="Port" Width="84" MaxLength="5" AutomationProperties.Name="Local port" />
+                    </StackPanel>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+            <StackPanel x:Name="Review" Visibility="Collapsed">
+              <TextBlock Text="Review and install" Style="{StaticResource Heading}" />
+              <Border Style="{StaticResource Inner}">
+                <StackPanel>
+                  <TextBlock Text="Program files" Style="{StaticResource Label}" />
+                  <TextBlock x:Name="ReviewAppFolder" Style="{StaticResource Detail}" Margin="0,0,0,14" />
+                  <TextBlock Text="Settings and desktop sign-in" Style="{StaticResource Label}" />
+                  <TextBlock x:Name="ReviewDataLocation" Style="{StaticResource Detail}" Margin="0,0,0,14" />
+                  <TextBlock Text="Account files" Style="{StaticResource Label}" />
+                  <TextBlock x:Name="ReviewAccountLocation" Style="{StaticResource Detail}" Margin="0,0,0,14" />
+                  <TextBlock Text="Start menu shortcut" Style="{StaticResource Label}" />
+                  <TextBlock Text="PROX" Style="{StaticResource Detail}" />
+                </StackPanel>
+              </Border>
+              <TextBlock x:Name="RestartNotice" Text="If PROX is running, Setup stops it before replacing the program files."
+                         Style="{StaticResource Detail}" />
+            </StackPanel>
+            <StackPanel x:Name="Finish" Visibility="Collapsed">
+              <TextBlock Text="PROX is installed" Style="{StaticResource Heading}" />
+              <TextBlock Text="Find PROX in Windows Search. Right-click it there to pin it to your taskbar."
+                         Style="{StaticResource Detail}" />
+              <Border Style="{StaticResource Inner}" Padding="8">
+                <StackPanel>
+                  <CheckBox x:Name="LaunchNow" IsChecked="True" Content="Launch PROX now" />
+                  <CheckBox x:Name="DesktopShortcut" Content="Create a desktop shortcut" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Grid>
+        </ScrollViewer>
+        <StackPanel Grid.Row="1">
+          <TextBlock x:Name="ErrorText" Foreground="#FFB0A8" Visibility="Collapsed" Margin="0,7"
+                     AutomationProperties.LiveSetting="Assertive" />
+          <ProgressBar x:Name="Installing" Height="3" IsIndeterminate="True" Visibility="Collapsed" />
+        </StackPanel>
+        <Grid Grid.Row="2" Margin="0,15,0,0">
+          <Button x:Name="CancelButton" Content="Cancel" HorizontalAlignment="Left" IsCancel="True" Click="Cancel" />
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="BackButton" Content="Back" Click="Back" Margin="0,0,8,0" />
+            <Button x:Name="NextButton" Content="Next" IsDefault="True" Style="{StaticResource Primary}"
+                    Click="Next" />
+          </StackPanel>
+        </Grid>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

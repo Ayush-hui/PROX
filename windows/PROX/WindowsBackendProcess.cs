@@ -37,7 +37,12 @@ internal sealed class WindowsBackendProcess : IDisposable
         }
     }
 
-    public bool IsRunning => child is { } process && WaitForSingleObject(process, 0) == WaitTimedOut;
+    public bool IsRunning => child is { } process && WaitForSingleObject(process, 0) switch
+    {
+        WaitSignalled => false,
+        WaitTimedOut => true,
+        _ => throw new Win32Exception(),
+    };
 
     public void Start(string exe, string config, string workingDirectory)
     {
@@ -64,7 +69,7 @@ internal sealed class WindowsBackendProcess : IDisposable
         childId = process.ProcessId;
     }
 
-    public async Task StopAsync(bool force = false)
+    public async Task StopAsync(bool force = false, TimeSpan? gracefulTimeout = null)
     {
         if (!IsRunning) return;
         if (AttachConsole((uint)childId))
@@ -77,8 +82,8 @@ internal sealed class WindowsBackendProcess : IDisposable
                     {
                         // The backend applies its own shutdown-timeout to active requests. Once
                         // signalled, follow the exit through so the next backend can be started.
-                        await WaitForExitAsync();
-                        return;
+                        if (await WaitForExitAsync(gracefulTimeout) || !IsRunning) return;
+                        throw new TimeoutException("CLIProxyAPI did not exit before the shutdown deadline.");
                     }
                     if (await WaitForExitAsync(TimeSpan.FromSeconds(15))) return;
                 }
