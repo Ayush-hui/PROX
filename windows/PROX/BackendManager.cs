@@ -10,7 +10,10 @@ using System.Text.Json;
 namespace Prox;
 
 internal sealed record BackendStatus(string Phase, string? Version, bool CanRestore, string? Error,
-    bool Running, bool Available, string? LifecycleError, bool SetupComplete);
+    bool Running, bool Available, string? LifecycleError, bool SetupComplete)
+{
+    public DesktopUpdates? Updates { get; init; }
+}
 
 internal sealed class BackendManager : IDisposable
 {
@@ -233,7 +236,7 @@ internal sealed class BackendManager : IDisposable
         return Status;
     }
 
-    public async Task<BackendStatus> QuitProxyAsync()
+    public async Task<BackendStatus> QuitProxyAsync(bool forUpdate = false)
     {
         if (IsBusy) return Status;
         lifecycleError = null;
@@ -241,7 +244,7 @@ internal sealed class BackendManager : IDisposable
         phase = "stopping";
         try
         {
-            await process.StopAsync(gracefulTimeout: TimeSpan.FromSeconds(30));
+            await process.StopAsync(gracefulTimeout: forUpdate ? null : TimeSpan.FromSeconds(30));
             verified = false;
             phase = "stopped";
         }

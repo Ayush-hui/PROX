@@ -1,10 +1,11 @@
 import { createContext, useContext } from 'react';
-import type { BackendStatus } from './desktopBackendBridge';
+import type { BackendStatus, ProxUpdateAction } from './desktopBackendBridge';
 
 export type DesktopBackend = {
   status?: BackendStatus;
   sending: boolean;
   command: (action: 'start' | 'quit') => Promise<void>;
+  updateCommand: (action: ProxUpdateAction, version?: string) => Promise<BackendStatus>;
   changeBuild: (
     action: 'install' | 'restore',
     version: string | undefined

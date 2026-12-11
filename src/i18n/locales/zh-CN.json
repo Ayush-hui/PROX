@@ -110,6 +110,7 @@
     "status": "连接状态:"
   },
   "nav": {
+    "update_available": "有可用更新",
     "dashboard": "仪表盘",
     "quick_start": "快速开始",
     "ai_providers": "AI 提供商",
@@ -2008,6 +2009,11 @@
     "empty_src_desc": "该插件菜单未提供可嵌入的页面地址。"
   },
   "system_info": {
+    "prox_update_button": "安装新版本",
+    "prox_update_running": "正在下载 PROX 更新…",
+    "prox_update_restarting": "正在重启 PROX…",
+    "prox_update_failed": "PROX 无法更新。",
+    "prox_update_recovered": "PROX 已恢复到之前的版本。",
     "backend_update_button": "更新 CLIProxyAPI",
     "backend_restore_button": "恢复上一版本",
     "backend_restore_confirm": "这将使用已保存的可执行文件重启 CLIProxyAPI。",
@@ -2036,7 +2042,7 @@
     "version_update_available": "有新版本可用：{{version}}",
     "version_is_latest": "当前已是最新版本",
     "version_check_error": "检查更新失败",
-    "version_current_missing": "未获取到服务器版本号，暂无法比对",
+    "version_current_missing": "无法识别已安装的版本，暂时无法确定是否有更新。",
     "version_unknown": "未知",
     "quick_links_title": "快捷链接",
     "link_main_repo": "CLIProxyAPI 后端",

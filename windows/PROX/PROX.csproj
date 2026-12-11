@@ -8,8 +8,11 @@
     <ApplicationIcon>../../src/assets/prox.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Common/Shortcut.cs" Link="Shortcut.cs" />
+    <Compile Include="../Common/UpdateFiles.cs" Link="UpdateFiles.cs" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <EmbeddedResource Include="../../dist/index.html" LogicalName="PROX.management.html" />
+    <EmbeddedResource Include="../../src/assets/prox.ico" LogicalName="PROX.ShellIcon" />
   </ItemGroup>
   <Target Name="RemoveUnusedWebViewWpfReference" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>

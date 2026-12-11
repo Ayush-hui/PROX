@@ -351,6 +351,15 @@ export function IconChevronDown({ size = 20, ...props }: IconProps) {
   );
 }
 
+export function IconUpdateAvailable({ size = 20, ...props }: IconProps) {
+  return (
+    <svg {...baseSvgProps} width={size} height={size} strokeWidth={1.75} {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 16V8m-3.5 3.5L12 8l3.5 3.5" />
+    </svg>
+  );
+}
+
 export function IconChevronLeft({ size = 20, ...props }: IconProps) {
   return (
     <svg {...baseSvgProps} width={size} height={size} {...props}>

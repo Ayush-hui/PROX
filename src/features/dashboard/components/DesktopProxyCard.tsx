@@ -3,7 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { optionalLocalStorage } from '@/services/storage/optionalLocalStorage';
 import { useDesktopBackend } from '../desktopBackend';
-import { backendIsBusy, backendIsUpdating, isManagedBackendTarget } from '../desktopBackendBridge';
+import {
+  appIsUpdating,
+  backendIsBusy,
+  backendIsUpdating,
+  isManagedBackendTarget,
+} from '../desktopBackendBridge';
 import styles from './DesktopProxyCard.module.scss';
 
 const guideStorageKey = 'prox-desktop-first-run-seen';
@@ -25,7 +30,7 @@ export function DesktopProxyCard({
   if (!desktop || !state || !isManagedBackendTarget(apiBase)) return null;
   if (onLoginScreen && state.available && !state.lifecycleError) return null;
 
-  const busy = backendIsBusy(state);
+  const busy = backendIsBusy(state) || appIsUpdating(state);
   const quitting = state.running || state.phase === 'stopping';
   const showGuide = !onLoginScreen && !seenGuide;
   const statusLabel =

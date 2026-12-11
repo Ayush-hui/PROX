@@ -9,6 +9,7 @@ import {
   useQuotaStore,
 } from '@/stores';
 import {
+  appIsUpdating,
   backendIsBusy,
   getDesktopBridge,
   isManagedBackendTarget,
@@ -108,7 +109,7 @@ export function DesktopBackendProvider({ children }: PropsWithChildren) {
   if (!webview) return children;
 
   const command = async (action: 'start' | 'quit') => {
-    if (commandPending.current || !status || backendIsBusy(status)) return;
+    if (commandPending.current || !status || backendIsBusy(status) || appIsUpdating(status)) return;
     commandPending.current = true;
     setSending(true);
     try {
@@ -135,8 +136,16 @@ export function DesktopBackendProvider({ children }: PropsWithChildren) {
     return next;
   };
 
+  const updateCommand: DesktopBackend['updateCommand'] = async (action, version) => {
+    const next = await requestBackend(webview, action, version);
+    setStatus(next);
+    return next;
+  };
+
   return (
-    <DesktopBackendContext.Provider value={{ status, sending, command, changeBuild }}>
+    <DesktopBackendContext.Provider
+      value={{ status, sending, command, changeBuild, updateCommand }}
+    >
       {children}
     </DesktopBackendContext.Provider>
   );

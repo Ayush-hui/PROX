@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import {
+  appIsUpdating,
   backendIsBusy,
   backendIsUpdating,
   getDesktopBridge,
@@ -35,6 +36,20 @@ test('a quit timeout keeps lifecycle actions blocked until the child exits', () 
   expect(backendIsBusy(waiting)).toBe(true);
   expect(backendIsUpdating(waiting)).toBe(false);
   expect(backendIsBusy(stopped)).toBe(false);
+});
+
+test('a PROX update reserves launcher controls without marking the backend as updating', () => {
+  const state: BackendStatus = {
+    ...stopped,
+    updates: {
+      prox: { checking: false, failed: false },
+      backend: { checking: false, failed: false },
+      application: { current: 'v0.1.1', canInstall: true, phase: 'downloading', error: null },
+    },
+  };
+  expect(appIsUpdating(state)).toBe(true);
+  expect(backendIsUpdating(state)).toBe(false);
+  expect(appIsUpdating(stopped)).toBe(false);
 });
 
 test('only the embedded launcher and matching management origin enable native controls', async () => {

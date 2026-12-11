@@ -110,6 +110,7 @@
     "status": "Bağlantı Durumu:"
   },
   "nav": {
+    "update_available": "Güncelleme var",
     "dashboard": "Pano",
     "quick_start": "Hızlı Başlangıç",
     "ai_providers": "AI Sağlayıcıları",
@@ -2015,6 +2016,11 @@
     "empty_src_desc": "Bu Eklenti Menüsü Gömülebilir Bir Sayfa URL'si Sağlamıyor."
   },
   "system_info": {
+    "prox_update_button": "Sürümü yükle",
+    "prox_update_running": "PROX güncellemesi indiriliyor…",
+    "prox_update_restarting": "PROX yeniden başlatılıyor…",
+    "prox_update_failed": "PROX güncellenemedi.",
+    "prox_update_recovered": "PROX önceki sürümü geri yükledi.",
     "backend_update_button": "CLIProxyAPI’yi güncelle",
     "backend_restore_button": "Önceki derlemeyi geri yükle",
     "backend_restore_confirm": "CLIProxyAPI, kaydedilen çalıştırılabilir dosyayla yeniden başlatılacak.",
@@ -2043,7 +2049,7 @@
     "version_update_available": "Bir Güncelleme Var: {{version}}",
     "version_is_latest": "En Son Sürümdesin",
     "version_check_error": "Güncelleme Kontrolü Başarısız",
-    "version_current_missing": "Sunucu Sürümü Kullanılamaz. Karşılaştırılamaz",
+    "version_current_missing": "Yüklü sürüm bilinmediğinden güncelleme olup olmadığı belirlenemedi.",
     "version_unknown": "Bilinmiyor",
     "quick_links_title": "Hızlı Bağlantılar",
     "link_main_repo": "CLIProxyAPI sunucusu",

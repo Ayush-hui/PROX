@@ -24,9 +24,17 @@ import {
 } from '@/stores';
 import { apiClient, configApi, modelsApi } from '@/services/api';
 import { useApiKeyForModels } from '@/hooks/useApiKeysForModels';
+import { compareVersions } from '@/utils/compareVersions';
 import { formatDateTimeValue } from '@/utils/format';
 import { classifyModels } from '@/utils/models';
 import { STORAGE_KEY_AUTH } from '@/utils/constants';
+import { useDesktopBackend } from '@/features/dashboard/desktopBackend';
+import {
+  appIsUpdating,
+  backendIsBusy,
+  type ReleaseCheck,
+} from '@/features/dashboard/desktopBackendBridge';
+import { proxReleasePage, useReleaseUpdates } from '@/features/dashboard/releaseUpdatesContext';
 import proxLogo from '@/assets/PROX-logo.png';
 import iconGemini from '@/assets/icons/gemini.svg';
 import iconClaude from '@/assets/icons/claude.svg';
@@ -92,6 +100,11 @@ export function SystemPage() {
   const [requestLogTouched, setRequestLogTouched] = useState(false);
   const [requestLogSaving, setRequestLogSaving] = useState(false);
   const backend = useBackendUpdate();
+  const proxRelease = useReleaseUpdates().prox;
+  const desktop = useDesktopBackend();
+  const application = desktop?.status?.updates?.application;
+  const appBusy = appIsUpdating(desktop?.status);
+  const [startingAppUpdate, setStartingAppUpdate] = useState(false);
 
   const versionTapCount = useRef(0);
   const modelsRequestId = useRef(0);
@@ -108,12 +121,19 @@ export function SystemPage() {
   const canEditRequestLog = auth.connectionStatus === 'connected' && Boolean(config);
 
   const appVersion =
-    __APP_VERSION__ === 'dev'
+    proxRelease.current === 'dev'
       ? t('system_info.version_development')
-      : __APP_VERSION__ || t('system_info.version_unknown');
+      : proxRelease.current || t('system_info.version_unknown');
   const apiVersion = backend.current || t('system_info.version_unknown');
   const buildTime =
     formatDateTimeValue(auth.serverBuildDate, i18n.language) || t('system_info.version_unknown');
+  const versionCheckMessage = (state: ReleaseCheck, current?: string | null) => {
+    if (state.checking || !state.lastChecked) return null;
+    if (state.failed) return t('system_info.version_check_error');
+    const comparison = compareVersions(state.latest, current);
+    if (comparison === null) return t('system_info.version_current_missing');
+    return comparison === 1 ? null : t('system_info.version_is_latest');
+  };
   const updateStatus = backend.busy
     ? t(
         backend.state?.phase === 'restarting'
@@ -133,6 +153,45 @@ export function SystemPage() {
       : backend.state?.phase === 'restored'
         ? t('system_info.backend_restore_complete')
         : null;
+
+  const checkProx = async () => {
+    try {
+      await proxRelease.check();
+    } catch {
+      showNotification(t('system_info.version_check_error'), 'error');
+    }
+  };
+
+  const buildProx = async () => {
+    if (!proxRelease.available || startingAppUpdate || appBusy) return;
+    if (!desktop || !application?.canInstall) {
+      window.open(
+        `${proxReleasePage}${encodeURIComponent(proxRelease.available)}`,
+        '_blank',
+        'noopener,noreferrer'
+      );
+      return;
+    }
+    if (backendIsBusy(desktop.status)) return;
+    setStartingAppUpdate(true);
+    try {
+      await desktop.updateCommand('install-prox', proxRelease.available);
+    } catch {
+      showNotification(t('system_info.prox_update_failed'), 'error');
+    } finally {
+      setStartingAppUpdate(false);
+    }
+  };
+
+  const appUpdateMessage = appBusy
+    ? t(
+        application?.phase === 'restarting'
+          ? 'system_info.prox_update_restarting'
+          : 'system_info.prox_update_running'
+      )
+    : application?.error
+      ? `${t(application.phase === 'recovered' ? 'system_info.prox_update_recovered' : 'system_info.prox_update_failed')} ${application.error}`
+      : versionCheckMessage(proxRelease.state, proxRelease.current);
 
   const getIconForCategory = (categoryId: string): string | null => {
     const iconEntry = MODEL_CATEGORY_ICONS[categoryId];
@@ -334,16 +393,50 @@ export function SystemPage() {
           </div>
 
           <div className={styles.aboutInfoGrid}>
-            <button
-              type="button"
-              className={`${styles.infoTile} ${styles.tapTile}`}
-              onClick={handleInfoVersionTap}
-            >
+            <div className={styles.infoTile}>
               <div className={styles.tileHeader}>
                 <div className={styles.tileLabel}>{t('footer.version')}</div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className={styles.tileAction}
+                  onClick={() => void checkProx()}
+                  loading={proxRelease.state.checking}
+                  disabled={appBusy}
+                >
+                  {t('system_info.version_check_button')}
+                </Button>
               </div>
-              <div className={styles.tileValue}>{appVersion}</div>
-            </button>
+              <button
+                type="button"
+                className={`${styles.tileValue} ${styles.tapTile}`}
+                aria-label={`${t('footer.version')} ${appVersion}`}
+                onClick={handleInfoVersionTap}
+              >
+                {appVersion}
+              </button>
+              <div className={styles.updateStatus} role="status">
+                {proxRelease.available && (
+                  <div>
+                    {t('system_info.version_update_available', { version: proxRelease.available })}
+                  </div>
+                )}
+                {appUpdateMessage}
+              </div>
+              {proxRelease.available && (
+                <div className={styles.updateActions}>
+                  <Button
+                    size="sm"
+                    loading={appBusy || startingAppUpdate}
+                    disabled={Boolean(application?.canInstall && backendIsBusy(desktop?.status))}
+                    onClick={() => void buildProx()}
+                  >
+                    {t('system_info.prox_update_button')}
+                  </Button>
+                </div>
+              )}
+            </div>
 
             <div className={styles.infoTile}>
               <div className={styles.tileHeader}>
@@ -355,24 +448,30 @@ export function SystemPage() {
                   className={styles.tileAction}
                   onClick={() => void backend.check()}
                   disabled={backend.busy || auth.connectionStatus !== 'connected'}
-                  loading={backend.checking}
+                  loading={backend.checkState.checking}
                 >
                   {t('system_info.version_check_button')}
                 </Button>
               </div>
               <div className={styles.tileValue}>{apiVersion}</div>
               <div className={styles.updateStatus} role="status">
-                {!backend.busy && backend.available && (
+                {backend.available && (
                   <div>
                     {t('system_info.version_update_available', { version: backend.available })}
                   </div>
                 )}
-                {updateStatus ?? (!backend.available && updateResult)}
+                {updateStatus ??
+                  updateResult ??
+                  versionCheckMessage(backend.checkState, backend.current)}
               </div>
               {!backend.busy && (
                 <div className={styles.updateActions}>
-                  {backend.available && backend.canInstall && (
-                    <Button size="sm" onClick={() => void backend.change('install')}>
+                  {backend.available && backend.state && (
+                    <Button
+                      size="sm"
+                      disabled={!backend.canInstall}
+                      onClick={() => void backend.change('install')}
+                    >
                       {t('system_info.backend_update_button')}
                     </Button>
                   )}

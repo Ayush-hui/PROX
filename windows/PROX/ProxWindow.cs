@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Text;
 using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -10,6 +9,8 @@ internal sealed class ProxWindow : Form
 {
     private const string Channel = "prox-backend";
     private const int WmSettingChange = 0x001A;
+    private const int WmPowerBroadcast = 0x0218;
+    private const int PowerResumeAutomatic = 0x0012;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private readonly WebView2 view = new() { Dock = DockStyle.Fill, AllowExternalDrop = false, Visible = false };
@@ -23,22 +24,33 @@ internal sealed class ProxWindow : Form
     };
     private readonly BackendManager backend;
     private readonly LauncherLocation location;
+    private readonly UpdateChecks checks;
+    private readonly AppUpdate appUpdate;
+    private readonly AppUpdateLaunch? updateLaunch;
     private readonly Uri page;
-    private readonly Icon? applicationIcon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
+    private readonly Icon applicationIcon = LoadApplicationIcon();
     private readonly NotifyIcon tray;
     private readonly ContextMenuStrip trayMenu = new();
     private readonly ToolStripMenuItem proxyCommand = new("Quit Proxy");
     private readonly System.Windows.Forms.Timer statusTimer = new() { Interval = 1000 };
+    private readonly System.Windows.Forms.Timer updateTimer = new() { Interval = 60_000 };
     private bool launching = true;
     private bool prompting;
     private bool shuttingDown;
     private bool initializingView;
     private bool dashboardReady;
+    private bool VerifyingUpdate => updateLaunch is { Trial: true } &&
+        !File.Exists(Path.Combine(updateLaunch.Stage, "result.done")) &&
+        File.Exists(Path.Combine(Path.GetDirectoryName(Environment.ProcessPath!)!, Prox.Windows.UpdateFiles.PendingName));
 
-    internal ProxWindow(BackendManager backend, LauncherLocation location)
+    internal ProxWindow(BackendManager backend, LauncherLocation location, UpdateChecks checks, AppUpdate appUpdate,
+        AppUpdateLaunch? updateLaunch)
     {
         this.backend = backend;
         this.location = location;
+        this.checks = checks;
+        this.appUpdate = appUpdate;
+        this.updateLaunch = updateLaunch;
         page = new Uri(backend.Origin, "management.html");
         Text = "PROX";
         Icon = applicationIcon;
@@ -60,20 +72,29 @@ internal sealed class ProxWindow : Form
         trayMenu.Opening += (_, _) => UpdateTray();
         tray = new NotifyIcon
         {
-            ContextMenuStrip = trayMenu, Icon = applicationIcon ?? SystemIcons.Application,
+            ContextMenuStrip = trayMenu, Icon = applicationIcon,
             Text = "PROX", Visible = true,
         };
         tray.MouseDoubleClick += (_, args) => { if (args.Button == MouseButtons.Left) ShowDashboard(); };
         tray.BalloonTipClicked += (_, _) => ShowDashboard();
         statusTimer.Tick += (_, _) => UpdateTray();
         statusTimer.Start();
+        updateTimer.Tick += (_, _) => _ = checks.CheckDueAsync();
         UpdateTray();
     }
 
     public async Task LaunchAsync(bool show)
     {
         if (show || !backend.Status.SetupComplete) ShowDashboard();
-        try { await StartProxyAsync(notify: true); }
+        _ = checks.CheckDueAsync();
+        updateTimer.Start();
+        try
+        {
+            if (updateLaunch?.Plan.WasRunning != false) await StartProxyAsync(notify: true);
+            else await backend.QuitProxyAsync();
+            if (updateLaunch?.Trial == true && updateLaunch.Plan.WasRunning && !backend.Status.Available)
+                File.WriteAllText(Path.Combine(updateLaunch.Stage, "trial.failed"), "");
+        }
         finally
         {
             launching = false;
@@ -94,7 +115,7 @@ internal sealed class ProxWindow : Form
 
     private async Task<BackendStatus> StartProxyAsync(bool notify = false)
     {
-        if (shuttingDown || prompting || backend.IsBusy || backend.Status.Running) return backend.Status;
+        if (shuttingDown || prompting || backend.IsBusy || appUpdate.IsBusy || backend.Status.Running) return backend.Status;
         string? key = null;
         if (!location.Adopt && !File.Exists(backend.Config))
         {
@@ -125,7 +146,7 @@ internal sealed class ProxWindow : Form
 
     private async Task<BackendStatus> QuitProxyAsync(bool fromTray = false)
     {
-        if (shuttingDown || prompting || launching || backend.IsBusy) return backend.Status;
+        if (shuttingDown || prompting || launching || backend.IsBusy || appUpdate.IsBusy || VerifyingUpdate) return backend.Status;
         var operation = backend.QuitProxyAsync();
         UpdateTray();
         var result = await operation;
@@ -138,7 +159,7 @@ internal sealed class ProxWindow : Form
 
     public async Task<bool> PrepareSetupExitAsync()
     {
-        if (shuttingDown || prompting || launching || backend.IsBusy) return false;
+        if (shuttingDown || prompting || launching || backend.IsBusy || appUpdate.IsBusy) return false;
         shuttingDown = true;
         var operation = backend.QuitProxyAsync();
         UpdateTray();
@@ -159,7 +180,7 @@ internal sealed class ProxWindow : Form
     {
         if (!shuttingDown && args.CloseReason == CloseReason.UserClosing)
         {
-            if (launching || prompting || backend.IsBusy || backend.Status.Running)
+            if (launching || prompting || backend.IsBusy || appUpdate.IsBusy || backend.Status.Running)
             {
                 args.Cancel = true;
                 Hide();
@@ -176,6 +197,8 @@ internal sealed class ProxWindow : Form
     {
         base.WndProc(ref message);
         if (message.Msg == WmSettingChange && loading?.Visible == true) loading.RefreshAnimation();
+        if (message.Msg == WmPowerBroadcast && message.WParam.ToInt32() == PowerResumeAutomatic && IsHandleCreated)
+            BeginInvoke(() => _ = checks.CheckDueAsync());
     }
 
     private void UpdateTray()
@@ -189,7 +212,7 @@ internal sealed class ProxWindow : Form
         };
         bool canQuit = launching || prompting || backend.IsBusy || state.Running;
         proxyCommand.Text = canQuit ? "Quit Proxy" : "Start Proxy";
-        proxyCommand.Enabled = !shuttingDown && !launching && !prompting && !backend.IsBusy;
+        proxyCommand.Enabled = !shuttingDown && !launching && !prompting && !backend.IsBusy && !appUpdate.IsBusy && !VerifyingUpdate;
     }
 
     private async Task EnsureDashboardAsync()
@@ -232,6 +255,7 @@ internal sealed class ProxWindow : Form
                     Process.Start(new ProcessStartInfo(target.AbsoluteUri) { UseShellExecute = true });
             };
             core.WebMessageReceived += ReceiveMessage;
+            if (updateLaunch?.Trial == true) core.NavigationCompleted += ConfirmUpdateStartup;
             await core.AddScriptToExecuteOnDocumentCreatedAsync("""
                 if (window.top === window && location.pathname === '/management.html') {
                   Object.defineProperty(window, '__PROX_DESKTOP__', { value: true });
@@ -249,6 +273,11 @@ internal sealed class ProxWindow : Form
             if (shuttingDown || IsDisposed) return;
             loading.Visible = false;
             dashboardError.Visible = true;
+            if (updateLaunch?.Trial == true)
+            {
+                File.WriteAllText(Path.Combine(updateLaunch.Stage, "trial.failed"), "");
+                return;
+            }
             MessageBox.Show(this, error.Message, "PROX could not open the dashboard", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally
@@ -268,21 +297,62 @@ internal sealed class ProxWindow : Form
             var operation = request.Action switch
             {
                 "status" => Task.FromResult(backend.Status),
-                "start" => StartProxyAsync(),
+                "start" when !VerifyingUpdate => StartProxyAsync(),
                 "quit" => QuitProxyAsync(),
                 "complete-setup" when request.Key is { Length: > 0 and <= 1024 } key =>
                     backend.CompleteSetupAsync(key),
-                "install" or "restore" when request.Key is { Length: > 0 } key =>
+                "install" or "restore" when !appUpdate.IsBusy && !VerifyingUpdate && request.Key is { Length: > 0 } key =>
                     backend.ChangeAsync(request.Action, request.Version, key),
+                "check-prox" => CheckReleaseAsync(prox: true),
+                "check-backend" => CheckReleaseAsync(prox: false),
+                "install-prox" when !backend.IsBusy && !launching && !prompting && !VerifyingUpdate => InstallProxAsync(request.Version),
                 _ => null,
             };
             if (operation is null) return;
             var state = operation.IsCompleted ? await operation : backend.Status;
+            var appStatus = VerifyingUpdate ? appUpdate.Status with { Phase = "restarting" } : appUpdate.Status;
+            state = state with { Updates = new DesktopUpdates(checks.Prox, checks.Backend, appStatus) };
             if (!IsDisposed && (!shuttingDown || request.Action == "status") && IsManagementPage(view.CoreWebView2.Source))
                 view.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { channel = Channel, request.Id, state }, Json));
             await operation;
         }
         catch (JsonException) { }
+    }
+
+    private async Task<BackendStatus> CheckReleaseAsync(bool prox)
+    {
+        await checks.CheckAsync(prox);
+        return backend.Status;
+    }
+
+    private async Task<BackendStatus> InstallProxAsync(string? version)
+    {
+        var running = backend.Status.Running;
+        await appUpdate.InstallAsync(version, running,
+            async () => (await backend.QuitProxyAsync(forUpdate: true)).Phase == "stopped",
+            () => backend.StartProxyAsync(location.Adopt, null), ExitLauncher, location.Port);
+        return backend.Status;
+    }
+
+    private async void ConfirmUpdateStartup(object? sender, CoreWebView2NavigationCompletedEventArgs args)
+    {
+        if (updateLaunch is null || !args.IsSuccess || !IsManagementPage(view.CoreWebView2.Source)) return;
+        if (updateLaunch.Plan.WasRunning && !backend.Status.Available) return;
+        try
+        {
+            for (int attempt = 0; attempt < 30 && !IsDisposed; attempt++)
+            {
+                var ready = await view.CoreWebView2.ExecuteScriptAsync("Boolean(window.__PROX_DESKTOP__ && document.querySelector('#root main'))");
+                if (ready == "true")
+                {
+                    File.WriteAllText(Path.Combine(updateLaunch.Stage, "trial.ready"), "");
+                    view.CoreWebView2.NavigationCompleted -= ConfirmUpdateStartup;
+                    return;
+                }
+                await Task.Delay(500);
+            }
+        }
+        catch (Exception error) when (error is IOException or InvalidOperationException or System.Runtime.InteropServices.COMException) { }
     }
 
     private bool IsManagementPage(string url) => IsManagedOrigin(url, out var uri) &&
@@ -293,23 +363,14 @@ internal sealed class ProxWindow : Form
 
     private string? RequestManagementKey()
     {
-        using var dialog = new Form
-        {
-            Text = "Set up PROX", AutoSize = true, Padding = new Padding(16),
-            FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent,
-            MinimizeBox = false, MaximizeBox = false, Icon = applicationIcon,
-        };
-        var layout = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false };
-        var label = new Label { AutoSize = true, Text = "Choose a management key with 16–72 letters, numbers, or symbols. Use it to sign in." };
-        var input = new TextBox { Width = 360, UseSystemPasswordChar = true, AccessibleName = "Management key" };
-        var start = new Button { Text = "Start PROX", AutoSize = true, DialogResult = DialogResult.OK, Enabled = false };
-        input.TextChanged += (_, _) => start.Enabled = input.Text.Length >= 16 &&
-            Encoding.UTF8.GetByteCount(input.Text) <= 72 && input.Text == input.Text.Trim() &&
-            input.Text.All(character => character is >= '!' and <= '~');
-        layout.Controls.AddRange([label, input, start]);
-        dialog.Controls.Add(layout);
-        dialog.AcceptButton = start;
-        return dialog.ShowDialog(this) == DialogResult.OK ? input.Text : null;
+        using var dialog = new ManagementKeyDialog(applicationIcon);
+        return dialog.ShowDialog(this) == DialogResult.OK ? dialog.Key : null;
+    }
+
+    private static Icon LoadApplicationIcon()
+    {
+        using var stream = typeof(ProxWindow).Assembly.GetManifestResourceStream("PROX.ShellIcon")!;
+        return new Icon(stream);
     }
 
     protected override void Dispose(bool disposing)
@@ -317,11 +378,12 @@ internal sealed class ProxWindow : Form
         if (disposing)
         {
             statusTimer.Dispose();
+            updateTimer.Dispose();
             tray.Dispose();
             trayMenu.Dispose();
         }
         base.Dispose(disposing);
-        if (disposing) applicationIcon?.Dispose();
+        if (disposing) applicationIcon.Dispose();
     }
 
     private sealed record BridgeRequest(string Channel, int Id, string Action, string? Version, string? Key);

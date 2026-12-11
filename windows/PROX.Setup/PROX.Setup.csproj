@@ -10,11 +10,16 @@
     <Product>PROX</Product>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Common/Shortcut.cs" Link="Shortcut.cs" />
+    <Compile Include="../Common/UpdateFiles.cs" Link="UpdateFiles.cs" />
+    <PackageReference Include="YamlDotNet" Version="18.1.1" />
     <Resource Include="../../src/assets/PROX-logo.png" Link="Assets/PROX-logo.png" />
     <Resource Include="../../src/assets/prox.ico" Link="Assets/prox.ico" />
+    <EmbeddedResource Include="../../src/assets/prox.ico" LogicalName="PROX.Setup.ShellIcon" />
     <Resource Include="Assets/DM-Sans.ttf" />
     <EmbeddedResource Include="../../LICENSE" LogicalName="PROX.Setup.License" />
     <EmbeddedResource Include="Assets/OFL-DM-Sans.txt" LogicalName="PROX.Setup.FontLicense" />
+    <EmbeddedResource Include="Assets/LICENSE-YamlDotNet.txt" LogicalName="PROX.Setup.YamlLicense" />
     <EmbeddedResource Include="$(ProxLauncher)" LogicalName="PROX.Setup.Launcher" Condition="'$(ProxLauncher)' != ''" />
     <EmbeddedResource Include="$(WebViewBootstrapper)" LogicalName="PROX.Setup.WebViewBootstrapper" Condition="'$(WebViewBootstrapper)' != ''" />
   </ItemGroup>

@@ -10,6 +10,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import i18n from '../src/i18n/index';
 import { DashboardPage } from '../src/features/dashboard/DashboardPage';
+import { ReleaseUpdatesProvider } from '../src/features/dashboard/releaseUpdates';
+import { ReleaseUpdatesContext } from '../src/features/dashboard/releaseUpdatesContext';
 import { SystemPage } from '../src/pages/SystemPage';
 
 // Injected by Vite at build time; the system page reads it during render.
@@ -21,7 +23,13 @@ afterAll(async () => {
 });
 
 const renderPage = (component: () => ReturnType<typeof createElement> | null) =>
-  renderToStaticMarkup(createElement(MemoryRouter, null, createElement(component)));
+  renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      null,
+      createElement(ReleaseUpdatesProvider, null, createElement(component))
+    )
+  );
 const infoTipNames = (html: string) =>
   (html.match(/<button\b[^>]*data-info-tip=""[^>]*>/g) ?? []).map(
     (tag) => tag.match(/aria-label="([^"]*)"/)?.[1]
@@ -74,6 +82,33 @@ describe('dashboard', () => {
 });
 
 describe('system page', () => {
+  test('completed update checks distinguish an unknown build from a current release', async () => {
+    await i18n.changeLanguage('en');
+    const state = {
+      latest: 'v0.1.1',
+      lastChecked: '2026-12-11T00:00:00Z',
+      checking: false,
+      failed: false,
+    };
+    const release = { current: 'dev', available: '', state, check: async () => {} };
+    const html = renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(
+          ReleaseUpdatesContext.Provider,
+          { value: { prox: release, backend: { ...release, current: '0.1.1' } } },
+          createElement(SystemPage)
+        )
+      )
+    );
+    const messages = Array.from(html.matchAll(/role="status">([^<]+)/g), (match) => match[1]);
+    expect(messages).toEqual([
+      i18n.t('system_info.version_current_missing'),
+      i18n.t('system_info.version_is_latest'),
+    ]);
+  });
+
   test('the models card explains its two buttons in an InfoTip and a tooltip', async () => {
     await i18n.changeLanguage('en');
     const html = renderPage(SystemPage);

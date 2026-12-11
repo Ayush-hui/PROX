@@ -12,6 +12,20 @@ type BackendPhase =
   | 'stop-timed-out'
   | 'stopped';
 
+export type ReleaseCheck = {
+  lastChecked?: string | null;
+  latest?: string | null;
+  checking: boolean;
+  failed: boolean;
+};
+
+type ProxUpdateStatus = {
+  current: string;
+  canInstall: boolean;
+  phase: 'idle' | 'downloading' | 'restarting' | 'failed' | 'recovered';
+  error: string | null;
+};
+
 export type BackendStatus = {
   phase: BackendPhase;
   version: string | null;
@@ -21,13 +35,16 @@ export type BackendStatus = {
   available: boolean;
   lifecycleError: string | null;
   setupComplete: boolean;
+  updates?: { prox: ReleaseCheck; backend: ReleaseCheck; application: ProxUpdateStatus };
 };
 
 type WebView = Pick<EventTarget, 'addEventListener' | 'removeEventListener'> & {
   postMessage: (message: object) => void;
 };
 
-type Action = 'status' | 'start' | 'quit' | 'complete-setup' | 'install' | 'restore';
+export type ProxUpdateAction = 'check-prox' | 'check-backend' | 'install-prox';
+type Action =
+  'status' | 'start' | 'quit' | 'complete-setup' | 'install' | 'restore' | ProxUpdateAction;
 const channel = 'prox-backend';
 
 export function getDesktopBridge() {
@@ -51,6 +68,11 @@ export function isManagedBackendTarget(apiBase: string) {
 
 export function backendIsUpdating(state?: BackendStatus) {
   return state?.phase === 'downloading' || state?.phase === 'restarting';
+}
+
+export function appIsUpdating(state?: BackendStatus) {
+  const phase = state?.updates?.application.phase;
+  return phase === 'downloading' || phase === 'restarting';
 }
 
 export function backendIsBusy(state?: BackendStatus) {

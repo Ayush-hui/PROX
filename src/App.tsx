@@ -7,6 +7,7 @@ import { LoginRevealVeil } from '@/components/common/LoginRevealVeil';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { ProtectedRoute } from '@/router/ProtectedRoute';
 import { DesktopBackendProvider } from '@/features/dashboard/DesktopBackendProvider';
+import { ReleaseUpdatesProvider } from '@/features/dashboard/releaseUpdates';
 import { useLanguageStore, useNotificationStore, useThemeStore } from '@/stores';
 
 function RootShell() {
@@ -17,7 +18,9 @@ function RootShell() {
       <NotificationContainer key={sessionRevision} />
       <ConfirmationModal />
       <DesktopBackendProvider>
-        <Outlet />
+        <ReleaseUpdatesProvider>
+          <Outlet />
+        </ReleaseUpdatesProvider>
       </DesktopBackendProvider>
       <LoginRevealVeil />
     </>

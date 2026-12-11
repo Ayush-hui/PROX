@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.Win32;
+using Prox.Windows;
 
 namespace PROX.Setup;
 
@@ -90,6 +91,7 @@ internal static class SetupInstall
     {
         Shortcut.EnsureAvailable(paths.StartLink, plan.Executable);
         Directory.CreateDirectory(plan.AppDirectory);
+        using var updateLock = UpdateFiles.TakeLock(plan.AppDirectory);
         var id = Guid.NewGuid().ToString("N");
         var staged = Path.Combine(plan.AppDirectory, $".prox-setup-{id}.exe");
         var backup = Path.Combine(plan.AppDirectory, $".prox-setup-{id}.bak");
@@ -100,7 +102,7 @@ internal static class SetupInstall
         {
             await ExtractAsync("Launcher", staged);
             await InstallWebViewRuntimeAsync();
-            await ExitInstalledAppAsync(staged, plan.AppDirectory);
+            await ExitOrRecoverInstalledAppAsync(staged, plan);
             CheckForPortableInstance(plan.BackendDirectory);
 
             if (plan.NewBackend is { } backend)
@@ -114,9 +116,11 @@ internal static class SetupInstall
             if (File.Exists(plan.Executable)) File.Replace(staged, plan.Executable, backup);
             else File.Move(staged, plan.Executable);
             appChanged = true;
-            Shortcut.Create(paths.StartLink, plan.Executable);
+            var icon = PublishIcon(plan.Executable);
+            Shortcut.Create(paths.StartLink, plan.Executable, icon);
             linkWritten = true;
             paths.RecordInstall(plan.AppDirectory);
+            Shortcut.RefreshOwnedLinks(plan.Executable, icon);
         }
         catch
         {
@@ -136,6 +140,44 @@ internal static class SetupInstall
             TryDelete(pendingSettings);
         }
         TryDelete(backup);
+    }
+
+    private static async Task ExitOrRecoverInstalledAppAsync(string staged, InstallPlan plan)
+    {
+        var pending = Path.Combine(plan.AppDirectory, UpdateFiles.PendingName);
+        if (!File.Exists(pending))
+        {
+            await ExitInstalledAppAsync(staged, plan.AppDirectory);
+            UpdateFiles.CleanStages(plan.AppDirectory);
+            return;
+        }
+
+        // The lock is held by Setup here. An existing pending file belongs to an abandoned trial.
+        try { await ExitInstalledAppAsync(staged, plan.AppDirectory); }
+        catch (IOException)
+        {
+            using var current = Process.GetCurrentProcess();
+            foreach (var candidate in Process.GetProcessesByName("PROX"))
+            {
+                using (candidate)
+                {
+                    if (candidate.HasExited || candidate.SessionId != current.SessionId ||
+                        !MatchesExecutable(candidate, plan.Executable)) continue;
+                    try { candidate.Kill(); }
+                    catch (InvalidOperationException) when (candidate.HasExited) { }
+                    using var wait = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+                    await candidate.WaitForExitAsync(wait.Token);
+                }
+            }
+        }
+        File.Move(pending, plan.Executable, overwrite: true);
+        UpdateFiles.CleanStages(plan.AppDirectory);
+    }
+
+    private static bool MatchesExecutable(Process process, string executable)
+    {
+        try { return string.Equals(process.MainModule?.FileName, executable, StringComparison.OrdinalIgnoreCase); }
+        catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException) { return false; }
     }
 
     private static void CheckForPortableInstance(string directory)
@@ -185,7 +227,13 @@ internal static class SetupInstall
     private static bool IsInstalled(RegistryKey? key) =>
         Version.TryParse(key?.GetValue("pv") as string, out var version) && version.Major > 0;
 
-    private static async Task ExtractAsync(string name, string destination)
+    public static string PublishIcon(string executable)
+    {
+        using var icon = OpenResource("ShellIcon");
+        return Shortcut.PublishIcon(executable, icon);
+    }
+
+    internal static async Task ExtractAsync(string name, string destination)
     {
         using var resource = OpenResource(name);
         await using var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true);
