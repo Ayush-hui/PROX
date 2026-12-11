@@ -6,6 +6,7 @@ using System.Security.Principal;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
+using Prox.Windows;
 
 namespace PROX.Setup;
 
@@ -19,6 +20,7 @@ public partial class SetupWindow : Window
     private readonly BackendLocation? savedBackend;
     private int step;
     private bool busy;
+    private bool findingBackend;
     private InstallPlan? plan;
 
     public SetupWindow()
@@ -44,7 +46,8 @@ public partial class SetupWindow : Window
             InstallFolderHint.Text = existingInstall is null ? "Recommended for your Windows account."
                 : "Setup uses your existing program folder so pinned shortcuts keep working.";
             BrowseAppButton.Visibility = existingInstall is null ? Visibility.Visible : Visibility.Collapsed;
-            Terms.Text = SetupInstall.ReadText("License") + "\n\nDM Sans font\n\n" + SetupInstall.ReadText("FontLicense");
+            Terms.Text = SetupInstall.ReadText("License") + "\n\nDM Sans font\n\n" + SetupInstall.ReadText("FontLicense") +
+                "\n\nYamlDotNet\n\n" + SetupInstall.ReadText("YamlLicense");
             DesktopShortcut.IsChecked = Shortcut.PointsTo(paths.DesktopLink, Path.Combine(AppFolder.Text, "PROX.exe"));
             UseExisting.Visibility = savedBackend is null && existingInstall is null
                 ? Visibility.Visible : Visibility.Collapsed;
@@ -76,17 +79,51 @@ public partial class SetupWindow : Window
     private void UpdateButtons()
     {
         if (NextButton is null) return;
-        NextButton.IsEnabled = !busy && (step != 0 || AcceptTerms.IsChecked == true);
+        NextButton.IsEnabled = !busy && (step != 0 || AcceptTerms.IsChecked == true) &&
+            (step != 1 || UseExisting.IsChecked != true || !findingBackend || BackendFolder.Text.Length > 0);
         BackButton.IsEnabled = !busy;
         CancelButton.IsEnabled = !busy;
     }
 
     private void OnTermsChanged(object sender, RoutedEventArgs args) => UpdateButtons();
 
-    private void OnDataChoice(object sender, RoutedEventArgs args)
+    private async void OnDataChoice(object sender, RoutedEventArgs args)
     {
         ExistingFields.Visibility = UseExisting.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         RefreshDataLocation();
+        if (UseExisting.IsChecked != true || findingBackend || BackendFolder.Text.Length != 0)
+        {
+            UpdateButtons();
+            return;
+        }
+
+        findingBackend = true;
+        var originalPort = Port.Text;
+        DiscoveryHint.Text = "Looking for CLIProxyAPI…";
+        UpdateButtons();
+        try
+        {
+            var found = await Task.Run(() => BackendDiscovery.Find(paths));
+            if (UseExisting.IsChecked != true || BackendFolder.Text.Length != 0) return;
+            if (found is null)
+            {
+                DiscoveryHint.Text = "No installation found. Browse to the folder containing cli-proxy-api.exe and config.yaml.";
+                return;
+            }
+            BackendFolder.Text = found.BackendDirectory;
+            if (Port.Text == originalPort) Port.Text = found.Port.ToString(CultureInfo.InvariantCulture);
+            DiscoveryHint.Text = "Found an installation. Confirm the folder and port, or browse to choose another.";
+        }
+        catch (Exception)
+        {
+            DiscoveryHint.Text = "Automatic detection was unavailable. Browse to choose your CLIProxyAPI folder.";
+        }
+        finally
+        {
+            findingBackend = false;
+            UpdateButtons();
+            if (ExistingFields.IsVisible) ExistingFields.BringIntoView();
+        }
     }
 
     private void RefreshDataLocation()
@@ -116,7 +153,12 @@ public partial class SetupWindow : Window
         var initial = BackendFolder.Text.Length > 0 ? BackendFolder.Text
             : Path.Combine(paths.LocalData, "CLIProxyAPI");
         if (BrowseFolder("Choose your CLIProxyAPI folder", initial) is { } folder)
+        {
             BackendFolder.Text = folder;
+            if (BackendDiscovery.ReadPort(folder) is { } port) Port.Text = port.ToString(CultureInfo.InvariantCulture);
+            DiscoveryHint.Text = "Confirm the folder and local port before continuing.";
+            UpdateButtons();
+        }
     }
 
     private string? BrowseFolder(string title, string initial)
@@ -157,7 +199,7 @@ public partial class SetupWindow : Window
                     break;
                 case 3:
                     if (DesktopShortcut.IsChecked == true)
-                        Shortcut.Create(paths.DesktopLink, plan!.Executable);
+                        Shortcut.Create(paths.DesktopLink, plan!.Executable, SetupInstall.PublishIcon(plan.Executable));
                     if (LaunchNow.IsChecked == true)
                         Process.Start(new ProcessStartInfo(plan!.Executable, "--show") { WorkingDirectory = plan.AppDirectory });
                     Close();
@@ -181,8 +223,7 @@ public partial class SetupWindow : Window
             if (!int.TryParse(Port.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var port) ||
                 port is < 1 or > 65535)
                 throw new IOException("Enter the existing server's port, from 1 to 65535.");
-            if (!File.Exists(Path.Combine(BackendFolder.Text, "cli-proxy-api.exe")) ||
-                !File.Exists(Path.Combine(BackendFolder.Text, "config.yaml")))
+            if (!BackendDiscovery.ContainsInstallation(BackendFolder.Text))
                 throw new IOException("Choose a CLIProxyAPI folder containing cli-proxy-api.exe and config.yaml.");
             selected = new BackendLocation(BackendFolder.Text, port);
         }

@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 namespace Prox;
 
 internal sealed record BackendRelease(string Tag, Version Version, ReleaseAsset Archive, ReleaseAsset Checksums);
+internal sealed record ProxRelease(string Tag, Version Version, ReleaseAsset Installer);
 
 internal sealed record ReleaseAsset(string Name, long Size, string? Digest,
     [property: JsonPropertyName("browser_download_url")] string DownloadUrl);
@@ -15,6 +16,7 @@ internal sealed record ReleaseAsset(string Name, long Size, string? Digest,
 internal sealed class ReleaseSource(HttpClient http)
 {
     private const string Repository = "router-for-me/CLIProxyAPI";
+    private const string ProxRepository = "Ayush-hui/PROX";
     private const long MaxArchiveBytes = 256L * 1024 * 1024;
     private const int MaxManifestBytes = 64 * 1024;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -30,19 +32,46 @@ internal sealed class ReleaseSource(HttpClient http)
             Machine.Arm64 => "aarch64",
             _ => throw new InvalidDataException("CLIProxyAPI must be a Windows x64 or ARM64 build."),
         };
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repository}/releases/latest");
+        var (release, version) = await ReadLatestAsync(Repository, cancellationToken);
+        return new BackendRelease(release.Tag, version,
+            FindAsset(Repository, release, $"CLIProxyAPI_{version}_windows_{architecture}.zip", MaxArchiveBytes),
+            FindAsset(Repository, release, "checksums.txt", MaxManifestBytes));
+    }
+
+    public async Task<ProxRelease> LatestProxAsync(Machine machine, CancellationToken cancellationToken)
+    {
+        var architecture = machine switch
+        {
+            Machine.Amd64 => "x64",
+            Machine.Arm64 => "arm64",
+            _ => throw new InvalidDataException("PROX must be a Windows x64 or ARM64 build."),
+        };
+        var (release, version) = await ReadLatestAsync(ProxRepository, cancellationToken);
+        return new ProxRelease(release.Tag, version,
+            FindAsset(ProxRepository, release, $"PROX-Setup-{release.Tag}-{architecture}.exe", MaxArchiveBytes));
+    }
+
+    public async Task DownloadInstallerAsync(ProxRelease release, string path, CancellationToken cancellationToken)
+    {
+        if (release.Installer.Digest is not { } digest || !Regex.IsMatch(digest, @"\Asha256:[0-9a-fA-F]{64}\z"))
+            throw new InvalidDataException("GitHub did not provide a SHA-256 digest for the PROX installer.");
+        await DownloadAsync(release.Installer, path, cancellationToken, digest[7..]);
+    }
+
+    private async Task<(ReleaseInfo Release, Version Version)> ReadLatestAsync(
+        string repository, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repository}/releases/latest");
         request.Headers.UserAgent.ParseAdd("PROX-Windows");
         request.Headers.Accept.ParseAdd("application/vnd.github+json");
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         response.EnsureSuccessStatusCode();
         await response.Content.LoadIntoBufferAsync(2 * 1024 * 1024, cancellationToken);
         var release = JsonSerializer.Deserialize<ReleaseInfo>(await response.Content.ReadAsStringAsync(cancellationToken), Json);
-        if (release is null || release.Draft || release.Prerelease || ParseVersion(release.Tag) is not { } version)
-            throw new InvalidDataException("GitHub did not return a stable CLIProxyAPI release.");
-
-        return new BackendRelease(release.Tag, version,
-            FindAsset(release, $"CLIProxyAPI_{version}_windows_{architecture}.zip", MaxArchiveBytes),
-            FindAsset(release, "checksums.txt", MaxManifestBytes));
+        if (release is null || release.Assets is null || release.Draft || release.Prerelease ||
+            ParseVersion(release.Tag) is not { } version)
+            throw new InvalidDataException("GitHub did not return a stable release.");
+        return (release, version);
     }
 
     public async Task StageAsync(BackendRelease release, Machine machine, string stagingDir, CancellationToken cancellationToken)
@@ -86,10 +115,10 @@ internal sealed class ReleaseSource(HttpClient http)
             ? hashes[0] : throw new InvalidDataException("The official manifest is missing a unique archive checksum.");
     }
 
-    private static ReleaseAsset FindAsset(ReleaseInfo release, string name, long maxSize)
+    private static ReleaseAsset FindAsset(string repository, ReleaseInfo release, string name, long maxSize)
     {
-        var assets = release.Assets.Where(asset => asset.Name == name).ToArray();
-        var url = $"https://github.com/{Repository}/releases/download/{release.Tag}/{name}";
+        var assets = release.Assets.Where(asset => asset is not null && asset.Name == name).ToArray();
+        var url = $"https://github.com/{repository}/releases/download/{release.Tag}/{name}";
         if (assets.Length != 1 || assets[0].DownloadUrl != url || assets[0].Size <= 0 || assets[0].Size > maxSize)
             throw new InvalidDataException("The release is missing the expected official Windows assets.");
         return assets[0];

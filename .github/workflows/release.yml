@@ -13,6 +13,13 @@ jobs:
       contents: write
 
     steps:
+      - name: Validate stable release tag
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_NAME -cnotmatch '\Av[0-9]+\.[0-9]+\.[0-9]+\z') {
+            throw 'Tag stable PROX releases as vMAJOR.MINOR.PATCH.'
+          }
+
       - name: Checkout code
         uses: actions/checkout@v4
         with:
@@ -45,7 +52,7 @@ jobs:
       - name: Build Windows installers
         shell: pwsh
         run: |
-          ./windows/Build-Setup.ps1
+          ./windows/Build-Setup.ps1 -Version $env:GITHUB_REF_NAME
           Rename-Item -LiteralPath dist/PROX-Setup-x64.exe -NewName "PROX-Setup-${env:GITHUB_REF_NAME}-x64.exe"
           Rename-Item -LiteralPath dist/PROX-Setup-arm64.exe -NewName "PROX-Setup-${env:GITHUB_REF_NAME}-arm64.exe"
           Move-Item dist/index.html dist/management.html

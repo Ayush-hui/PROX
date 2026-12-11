@@ -110,6 +110,7 @@
     "status": "Статус подключения:"
   },
   "nav": {
+    "update_available": "Доступно обновление",
     "dashboard": "Панель",
     "quick_start": "Быстрый старт",
     "ai_providers": "Поставщики AI",
@@ -2029,6 +2030,11 @@
     "empty_src_desc": "Это меню плагина не предоставляет URL встраиваемой страницы."
   },
   "system_info": {
+    "prox_update_button": "Установить сборку",
+    "prox_update_running": "Скачивается обновление PROX…",
+    "prox_update_restarting": "PROX перезапускается…",
+    "prox_update_failed": "Не удалось обновить PROX.",
+    "prox_update_recovered": "Восстановлена предыдущая сборка PROX.",
     "backend_update_button": "Обновить CLIProxyAPI",
     "backend_restore_button": "Восстановить предыдущую сборку",
     "backend_restore_confirm": "CLIProxyAPI будет перезапущен с сохранённым исполняемым файлом.",
@@ -2057,7 +2063,7 @@
     "version_update_available": "Доступно обновление: {{version}}",
     "version_is_latest": "Установлена последняя версия",
     "version_check_error": "Не удалось проверить обновление",
-    "version_current_missing": "Версия сервера недоступна; сравнение невозможно",
+    "version_current_missing": "Не удалось определить установленную версию и проверить наличие обновления.",
     "version_unknown": "Неизвестно",
     "quick_links_title": "Быстрые ссылки",
     "link_main_repo": "Сервер CLIProxyAPI",

@@ -76,7 +76,10 @@
 }
 
 .tapTile {
-  color: inherit;
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 0;
   cursor: pointer;
 }
 

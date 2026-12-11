@@ -110,6 +110,7 @@
     "status": "Trạng thái kết nối:"
   },
   "nav": {
+    "update_available": "Có bản cập nhật",
     "dashboard": "Bảng điều khiển",
     "quick_start": "Bắt đầu nhanh",
     "ai_providers": "AI Provider",
@@ -1960,6 +1961,11 @@
     "empty_src_desc": "Menu plugin này không cung cấp URL trang nhúng được."
   },
   "system_info": {
+    "prox_update_button": "Cài bản dựng",
+    "prox_update_running": "Đang tải bản cập nhật PROX…",
+    "prox_update_restarting": "Đang khởi động lại PROX…",
+    "prox_update_failed": "Không thể cập nhật PROX.",
+    "prox_update_recovered": "PROX đã khôi phục bản dựng trước.",
     "backend_update_button": "Cập nhật CLIProxyAPI",
     "backend_restore_button": "Khôi phục bản dựng trước",
     "backend_restore_confirm": "CLIProxyAPI sẽ khởi động lại bằng tệp thực thi đã lưu.",
@@ -1988,7 +1994,7 @@
     "version_update_available": "Có bản cập nhật: {{version}}",
     "version_is_latest": "Bạn đang dùng phiên bản mới nhất",
     "version_check_error": "Kiểm tra cập nhật thất bại",
-    "version_current_missing": "Không có phiên bản máy chủ; không thể so sánh",
+    "version_current_missing": "Không xác định được phiên bản đã cài đặt nên chưa thể kiểm tra bản cập nhật.",
     "version_unknown": "Không rõ",
     "quick_links_title": "Liên kết nhanh",
     "link_main_repo": "Máy chủ CLIProxyAPI",

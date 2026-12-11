@@ -1,7 +1,9 @@
 param(
     [ValidateSet('x64', 'arm64')]
     [string[]] $Architecture = @('x64', 'arm64'),
-    [string] $Dotnet = 'dotnet'
+    [string] $Dotnet = 'dotnet',
+    [ValidatePattern('^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$')]
+    [string] $Version = '0.0.0'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -20,7 +22,7 @@ try {
         throw 'The Microsoft WebView2 bootstrapper signature could not be verified.'
     }
 
-    $bundle = @('-c', 'Release', '--self-contained', '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true')
+    $bundle = @('-c', 'Release', '--self-contained', '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true', "-p:Version=$($Version.TrimStart('v'))")
     foreach ($arch in $Architecture) {
         $rid = "win-$arch"
         $launcher = Join-Path $PSScriptRoot "PROX/bin/Release/net10.0-windows/$rid/publish/PROX.exe"

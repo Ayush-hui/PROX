@@ -41,11 +41,13 @@ The first launch opens the dashboard for setup. PROX downloads the verified, off
 
 **X** hides the dashboard and keeps the proxy running for your tools. **Quit Proxy** in the dashboard or tray menu stops the server. If the dashboard is open, use **Start Proxy** to bring it back online.
 
-Run the newer PROX installer to update the desktop app. Setup keeps your program folder and shortcuts, settings, connected accounts, and desktop sign-in.
+You can also run a newer installer directly. Setup keeps your program folder and shortcuts, settings, connected accounts, and desktop sign-in.
 
-Open **About PROX**, select **Check for updates**, then choose **Update CLIProxyAPI** when a release is available. The app replaces the backend executable and restarts it with the same configuration. It restores the old executable if the new one fails its startup checks. **Restore previous build** lets you swap back later. Each successful update keeps one previous executable. Your settings, OAuth files, and desktop login profile stay in place. Provider availability and the live model list can change with the backend release.
+PROX checks for both PROX and CLIProxyAPI releases on startup and every six hours, including while it runs in the tray. If either has an update, the sidebar icon opens **About PROX**. Each version card also has a **Check for updates** button.
 
-To keep using an existing standalone CLIProxyAPI v8 installation, stop it and select **Use an existing CLIProxyAPI installation** on the **Install location** screen. Choose the folder containing `config.yaml` and `cli-proxy-api.exe` and enter its local HTTP port. PROX uses the same folder and config, and you can sign in with its existing management key. The standalone installation must be writable by your Windows account.
+Choose **Build** on the PROX card to install the new dashboard, or **Update CLIProxyAPI** on the backend card to update the proxy. The two updates run separately and preserve your settings, OAuth accounts, and desktop sign-in. If a new executable fails its startup checks, PROX restores the version it replaced. Each successful update keeps a single previous executable. **Restore previous build** on the backend card lets you swap back later. Provider availability and the live model list can change with the backend release.
+
+To keep using an existing standalone CLIProxyAPI v8 installation, stop it and select **Use an existing CLIProxyAPI installation** on the **Install location** screen. If Setup finds it, confirm the suggested folder and local HTTP port. You can also browse to the folder containing `config.yaml` and `cli-proxy-api.exe`. PROX uses the same folder and config, and you can sign in with its existing management key. The standalone installation must be writable by your Windows account.
 
 If CLIProxyAPI cannot start after an update, wait for **Stopped** and close the dashboard. Copy `cli-proxy-api.previous.exe` over `cli-proxy-api.exe` in the backend directory, then launch PROX.
 

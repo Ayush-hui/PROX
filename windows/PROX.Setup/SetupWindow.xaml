@@ -68,6 +68,8 @@
                   <CheckBox x:Name="UseExisting" Content="Use an existing CLIProxyAPI installation"
                             Checked="OnDataChoice" Unchecked="OnDataChoice" />
                   <StackPanel x:Name="ExistingFields" Visibility="Collapsed">
+                    <TextBlock x:Name="DiscoveryHint" Style="{StaticResource Detail}" Margin="0,0,0,8"
+                               AutomationProperties.LiveSetting="Polite" />
                     <DockPanel Margin="0,0,0,8">
                       <Button Content="Browse…" Click="BrowseBackend" DockPanel.Dock="Right"
                               Margin="8,0,0,0" AutomationProperties.Name="Browse for existing CLIProxyAPI folder" />

@@ -78,6 +78,56 @@ public sealed class BackendReleaseTests
         }
     }
 
+    [Theory]
+    [InlineData("verified")]
+    [InlineData("missing digest")]
+    [InlineData("wrong digest")]
+    public async Task ProxInstallerRequiresTheOfficialArchitectureAssetAndMatchingDigest(string scenario)
+    {
+        const string tag = "v0.1.2";
+        const string assetBase = "https://github.com/Ayush-hui/PROX/releases/download/" + tag + "/";
+        const string name = "PROX-Setup-" + tag + "-arm64.exe";
+        byte[] installer = [4, 23, 57, 12];
+        var digest = scenario switch
+        {
+            "missing digest" => null,
+            "wrong digest" => "sha256:" + new string('0', 64),
+            _ => $"sha256:{Convert.ToHexString(SHA256.HashData(installer))}",
+        };
+        var x64 = name.Replace("arm64", "x64");
+        var release = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            tag_name = tag,
+            assets = new[]
+            {
+                new { name = x64, size = installer.Length, digest, browser_download_url = assetBase + x64 },
+                new { name, size = installer.Length, digest, browser_download_url = assetBase + name },
+            },
+        });
+        using var client = new HttpClient(new ReleaseHandler(new Dictionary<string, byte[]>
+        {
+            ["https://api.github.com/repos/Ayush-hui/PROX/releases/latest"] = release,
+            [assetBase + name] = installer,
+        }));
+        var source = new ReleaseSource(client);
+        var selected = await source.LatestProxAsync(Machine.Arm64, CancellationToken.None);
+        Assert.Equal(name, selected.Installer.Name);
+
+        var directory = Directory.CreateTempSubdirectory("prox-installer-test-");
+        try
+        {
+            var setup = Path.Combine(directory.FullName, "setup.exe");
+            var download = () => source.DownloadInstallerAsync(selected, setup, CancellationToken.None);
+            if (scenario == "verified")
+            {
+                await download();
+                Assert.Equal(installer, File.ReadAllBytes(setup));
+            }
+            else await Assert.ThrowsAsync<InvalidDataException>(download);
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
     private sealed class ReleaseHandler(Dictionary<string, byte[]> results) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>

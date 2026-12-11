@@ -11,7 +11,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type SyntheticEvent,
 } from 'react';
-import { matchPath, NavLink, useLocation } from 'react-router-dom';
+import { Link, matchPath, NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import proxLogo from '@/assets/PROX-logo.png';
 import { Button } from '@/components/ui/Button';
@@ -35,6 +35,7 @@ import {
   IconSidebarQuota,
   IconSidebarRouting,
   IconSidebarSystem,
+  IconUpdateAvailable,
   IconChevronDown,
 } from '@/components/ui/icons';
 import {
@@ -56,6 +57,7 @@ import { APIKEY_FUN_DISPLAY_NAME } from '@/features/providers/sponsor';
 import { hasApiKeyFunConfig } from '@/features/providers/sponsorBundle';
 import { triggerHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useReleaseUpdates } from '@/features/dashboard/releaseUpdatesContext';
 import { LANGUAGE_LABEL_KEYS, LANGUAGE_ORDER } from '@/utils/constants';
 import { isSupportedLanguage } from '@/utils/language';
 import { getSidebarShortcutLabel, isSidebarToggleShortcut } from '@/utils/sidebarShortcut';
@@ -312,6 +314,8 @@ const THEME_CARDS: Array<{
 
 export function MainLayout() {
   const { t } = useTranslation();
+  const updates = useReleaseUpdates();
+  const showUpdate = Boolean(updates.prox.available || updates.backend.available);
   const { showNotification } = useNotificationStore();
   const location = useLocation();
 
@@ -875,6 +879,7 @@ export function MainLayout() {
     const itemLabel = item.label ?? (item.labelKey ? t(item.labelKey) : '');
     const itemMeta = item.meta ?? (item.metaKey ? t(item.metaKey) : '');
     const accessibleLabel = item.badgeLabel ? `${itemLabel}, ${item.badgeLabel}` : itemLabel;
+    const hasUpdateIcon = item.path === '/system' && showSidebarLabels && showUpdate;
     const path =
       item.path === '/' && matchPath('/dashboard', location.pathname) ? '/dashboard' : item.path;
 
@@ -888,7 +893,13 @@ export function MainLayout() {
           setSidebarOpen(false);
           hideRailTooltip();
         }}
-        aria-label={showSidebarLabels ? undefined : accessibleLabel}
+        aria-label={
+          hasUpdateIcon
+            ? `${itemLabel}, ${t('nav.update_available')}`
+            : showSidebarLabels
+              ? undefined
+              : accessibleLabel
+        }
         aria-describedby={
           !showSidebarLabels && itemMeta && railTooltip?.targetID === item.path
             ? NAV_TOOLTIP_ID
@@ -918,6 +929,15 @@ export function MainLayout() {
               <span className="nav-label">{itemLabel}</span>
             </span>
             {renderNavBadge(item.badge, item.badgeLabel)}
+            {hasUpdateIcon && (
+              <span
+                className="nav-update-icon"
+                aria-hidden="true"
+                title={t('nav.update_available')}
+              >
+                <IconUpdateAvailable size={22} />
+              </span>
+            )}
           </>
         ) : null}
       </NavLink>
@@ -926,6 +946,24 @@ export function MainLayout() {
 
   const renderNavItem = (item: SidebarNavItem) => {
     if (item.kind !== 'drawer') {
+      if (item.path === '/system' && showUpdate && !showSidebarLabels) {
+        return (
+          <div className="nav-item-stack" key={item.path}>
+            {renderNavLink(item)}
+            <Link
+              className="nav-item"
+              to={item.path}
+              aria-label={t('nav.update_available')}
+              title={t('nav.update_available')}
+              onClick={hideRailTooltip}
+            >
+              <span className="nav-icon">
+                <IconUpdateAvailable />
+              </span>
+            </Link>
+          </div>
+        );
+      }
       return renderNavLink(item);
     }
 

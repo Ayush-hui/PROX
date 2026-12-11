@@ -110,6 +110,7 @@
     "status": "連線狀態:"
   },
   "nav": {
+    "update_available": "有可用更新",
     "dashboard": "儀表板",
     "quick_start": "快速開始",
     "ai_providers": "AI 供應商",
@@ -2008,6 +2009,11 @@
     "empty_src_desc": "此插件選單未提供可嵌入的頁面位址。"
   },
   "system_info": {
+    "prox_update_button": "安裝新版本",
+    "prox_update_running": "正在下載 PROX 更新…",
+    "prox_update_restarting": "正在重新啟動 PROX…",
+    "prox_update_failed": "PROX 無法更新。",
+    "prox_update_recovered": "PROX 已恢復到先前的版本。",
     "backend_update_button": "更新 CLIProxyAPI",
     "backend_restore_button": "還原上一個版本",
     "backend_restore_confirm": "這會使用已儲存的執行檔重新啟動 CLIProxyAPI。",
@@ -2036,7 +2042,7 @@
     "version_update_available": "有新版本可用：{{version}}",
     "version_is_latest": "目前已是最新版本",
     "version_check_error": "檢查更新失敗",
-    "version_current_missing": "未取得到伺服器版本號，暫無法比對",
+    "version_current_missing": "無法辨識已安裝的版本，暫時無法確定是否有更新。",
     "version_unknown": "未知",
     "quick_links_title": "快速連結",
     "link_main_repo": "CLIProxyAPI 後端",

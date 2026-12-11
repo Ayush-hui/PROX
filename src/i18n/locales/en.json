@@ -110,6 +110,7 @@
     "status": "Connection Status:"
   },
   "nav": {
+    "update_available": "Update available",
     "dashboard": "Dashboard",
     "quick_start": "Quick Start",
     "ai_providers": "AI Providers",
@@ -2015,6 +2016,11 @@
     "empty_src_desc": "This plugin menu does not provide an embeddable page URL."
   },
   "system_info": {
+    "prox_update_button": "Build",
+    "prox_update_running": "Downloading PROX update…",
+    "prox_update_restarting": "Restarting PROX…",
+    "prox_update_failed": "PROX could not update.",
+    "prox_update_recovered": "PROX restored the previous build.",
     "backend_update_button": "Update CLIProxyAPI",
     "backend_restore_button": "Restore previous build",
     "backend_restore_confirm": "This will restart CLIProxyAPI with the saved executable.",
@@ -2043,7 +2049,7 @@
     "version_update_available": "An update is available: {{version}}",
     "version_is_latest": "You are on the latest version",
     "version_check_error": "Update check failed",
-    "version_current_missing": "Server version is unavailable; cannot compare",
+    "version_current_missing": "Installed version is unknown. Update availability could not be determined.",
     "version_unknown": "Unknown",
     "quick_links_title": "Quick Links",
     "link_main_repo": "CLIProxyAPI backend",
